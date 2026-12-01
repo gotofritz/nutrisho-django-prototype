@@ -172,6 +172,51 @@ describe("the set-up form", () => {
     });
   });
 
+  // A big model on a laptop can take minutes over a long group.
+  it("waits as long as typed, each backend starting at its own", async () => {
+    const { onSave } = renderForm();
+    const WAIT = "Wait for an answer, in seconds";
+
+    expect(screen.getByLabelText(WAIT)).toHaveValue("180");
+    await pick("anthropic");
+    expect(screen.getByLabelText(WAIT)).toHaveValue("30");
+    await pick("mlx");
+    await fill(WAIT, " 600 ");
+    await save();
+
+    expect(onSave).toHaveBeenCalledWith({
+      ...defaultsFor("mlx"),
+      timeoutSeconds: 600,
+      name: "Qwen3-8B-4bit on MLX",
+    });
+  });
+
+  it("refuses a wait it cannot use, and saves nothing", async () => {
+    const { onSave } = renderForm();
+    const WAIT = "Wait for an answer, in seconds";
+
+    await fill(WAIT, "3m");
+    await save();
+
+    expect(screen.getByLabelText(WAIT)).toHaveAccessibleDescription(
+      "Wait between 10 and 900 seconds.",
+    );
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("shows the backend's own wait for a set-up saved before it could be set", async () => {
+    const { backend, address, model, key, id, name } = HAIKU;
+    const before = { backend, address, model, key, id, name };
+    const { onSave } = renderForm({ choices: CHOICES, editing: before });
+
+    expect(screen.getByLabelText("Wait for an answer, in seconds")).toHaveValue(
+      "30",
+    );
+    await save();
+
+    expect(onSave).toHaveBeenCalledWith(HAIKU);
+  });
+
   it("says when the Anthropic key is missing", async () => {
     const { onSave } = renderForm();
     await pick("anthropic");

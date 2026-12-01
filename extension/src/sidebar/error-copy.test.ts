@@ -176,4 +176,15 @@ describe("modelProblem", () => {
     // #183: a model is set up in Advanced Mode, not the options page.
     expect(problem.action).not.toMatch(/settings/);
   });
+  // A slow model can be given longer in its set-up.
+  it("says where to give a model longer", () => {
+    expect(
+      modelProblem({ kind: "timeout", message: "no answer within 180s" }),
+    ).toEqual({
+      cause: "Your model did not answer in time.",
+      action:
+        "Try again, or give it longer under Your models, in Advanced Mode; a smaller model answers sooner.",
+      fix: "retry",
+    });
+  });
 });
