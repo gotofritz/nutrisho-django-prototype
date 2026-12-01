@@ -5,7 +5,7 @@ import {
   blurbInput,
 } from "@/core/model-blurb";
 import { STEPS_INSTRUCTION, STEPS_SCHEMA } from "@/core/model-steps";
-import { ANTHROPIC_ADDRESS } from "@/core/model-settings";
+import { ANTHROPIC_ADDRESS, timeoutFor } from "@/core/model-settings";
 import type { LineModel, ModelError } from "@/core/ports/types";
 import { ok, type Result } from "@/core/result";
 import type { FetchLike } from "@/nutrisho/client";
@@ -31,6 +31,8 @@ export interface AnthropicSettings {
   readonly model: string;
   /** The user's own key, from the Anthropic Console. */
   readonly key: string;
+  /** How long to wait for an answer; `ANTHROPIC_TIMEOUT_SECONDS` when unset. */
+  readonly timeoutSeconds?: number;
 }
 
 /** Splitting short lines needs a quick, cheap model. */
@@ -41,10 +43,9 @@ export interface AnthropicDeps {
   /** Undefined while no model is set up; read on every call. */
   readonly loadSettings: () => Promise<AnthropicSettings | undefined>;
   readonly hasHostPermission: (address: string) => Promise<boolean>;
-  readonly timeoutMs?: number;
 }
 
-export const ANTHROPIC_TIMEOUT_MS = 30_000;
+export const ANTHROPIC_TIMEOUT_SECONDS = timeoutFor("anthropic");
 
 const MESSAGES_PATH = "/v1/messages";
 
@@ -81,8 +82,6 @@ interface Task {
 }
 
 export function createAnthropicModel(deps: AnthropicDeps): LineModel {
-  const timeoutMs = deps.timeoutMs ?? ANTHROPIC_TIMEOUT_MS;
-
   /** The settings, once a key is saved and Anthropic may be reached. */
   async function ready(): Promise<Result<AnthropicSettings, ModelError>> {
     const settings = await deps.loadSettings();
@@ -142,7 +141,7 @@ export function createAnthropicModel(deps: AnthropicDeps): LineModel {
         tool_choice: { type: "tool", name: task.tool },
         messages: [{ role: "user", content: JSON.stringify(task.input) }],
       },
-      timeoutMs,
+      (settings.value.timeoutSeconds ?? ANTHROPIC_TIMEOUT_SECONDS) * 1000,
     );
     if (!reply.ok) return reply;
     const body = await jsonOf(reply.value);

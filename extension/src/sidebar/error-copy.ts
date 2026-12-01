@@ -142,7 +142,8 @@ export function modelProblem(error: ModelError): Problem {
     case "timeout":
       return {
         cause: "Your model did not answer in time.",
-        action: "Try again; a smaller model answers sooner.",
+        action:
+          "Try again, or give it longer under Your models, in Advanced Mode; a smaller model answers sooner.",
         fix: "retry",
       };
     case "unauthorised":
