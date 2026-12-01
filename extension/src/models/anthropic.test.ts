@@ -44,7 +44,6 @@ function model(
   overrides: {
     settings?: AnthropicSettings | undefined;
     allowed?: boolean;
-    timeoutMs?: number;
   } = {},
 ) {
   return createAnthropicModel({
@@ -52,9 +51,6 @@ function model(
     loadSettings: async () =>
       "settings" in overrides ? overrides.settings : SETTINGS,
     hasHostPermission: async () => overrides.allowed ?? true,
-    ...(overrides.timeoutMs === undefined
-      ? {}
-      : { timeoutMs: overrides.timeoutMs }),
   });
 }
 
@@ -232,6 +228,55 @@ describe("createAnthropicModel", () => {
   });
 
   // #182: a check costs nothing, sends no recipe, and finds a wrong model.
+  it("gives up after the set-up's time, and says so", async () => {
+    const hanging = vi.fn<FetchLike>(
+      (_, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(new DOMException("aborted", "AbortError")),
+          );
+        }),
+    );
+
+    const answer = await model(hanging, {
+      settings: { ...SETTINGS, timeoutSeconds: 0.005 },
+    }).splitLines(["x"]);
+
+    expect(answer).toEqual({
+      ok: false,
+      error: { kind: "timeout", message: "no answer within 0.005s" },
+    });
+  });
+
+  it("waits 30 seconds for a set-up saved before the wait could be set", async () => {
+    vi.useFakeTimers();
+    try {
+      const hanging = vi.fn<FetchLike>(
+        (_, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () =>
+              reject(new DOMException("aborted", "AbortError")),
+            );
+          }),
+      );
+      let answered = false;
+      const asked = model(hanging)
+        .splitLines(["x"])
+        .finally(() => (answered = true));
+
+      await vi.advanceTimersByTimeAsync(29_000);
+      expect(answered).toBe(false);
+      await vi.advanceTimersByTimeAsync(1_000);
+
+      expect(await asked).toEqual({
+        ok: false,
+        error: { kind: "timeout", message: "no answer within 30s" },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("checks the key and the model by looking the model up", async () => {
     const fetch = replying(200, { type: "model", id: "claude-haiku-5-5" });
 

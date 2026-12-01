@@ -5,7 +5,9 @@
     checkSetupName,
     defaultsFor,
     modelHostPattern,
+    secondsTyped,
     suggestName,
+    timeoutFor,
     type ModelBackend,
     type ModelChoices,
     type ModelField,
@@ -54,6 +56,10 @@
   let named = $state(start !== undefined);
   /** What is typed; a saved key is never shown again (D11). */
   let typedKey = $state("");
+  /** In seconds; the backend's own for a set-up saved before it was asked. */
+  let typedTimeout = $state(
+    String(start?.timeoutSeconds ?? timeoutFor(start?.backend ?? "mlx")),
+  );
   let issues = $state<readonly ModelIssue[]>([]);
   let nameIssue = $state<string | undefined>(undefined);
   let failure = $state<StoreError | undefined>(undefined);
@@ -78,6 +84,7 @@
   function pick(backend: ModelBackend) {
     change(defaultsFor(backend));
     typedKey = "";
+    typedTimeout = String(timeoutFor(backend));
     issues = [];
   }
 
@@ -87,6 +94,7 @@
     const checked = checkModelSettings({
       ...chosen,
       key: typedKey.trim() === "" ? keptKey : typedKey,
+      timeoutSeconds: secondsTyped(typedTimeout),
     });
     nameIssue = checkSetupName({ name, choices, id: start?.id });
     issues = checked.ok ? [] : checked.error;
@@ -213,6 +221,35 @@
       </p>
     {:else}
       <p class="quiet" id="setup-key-hint">Only if the server asks for one.</p>
+    {/if}
+  </div>
+
+  <div class="field">
+    <label for="setup-timeout">Wait for an answer, in seconds</label>
+    <input
+      id="setup-timeout"
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      bind:value={typedTimeout}
+      aria-invalid={issueFor("timeout") !== undefined}
+      aria-describedby={issueFor("timeout") === undefined
+        ? "setup-timeout-hint"
+        : "setup-timeout-issue"}
+    />
+    {#if issueFor("timeout") !== undefined}
+      <p class="problem" id="setup-timeout-issue">
+        {issueFor("timeout")?.message}
+      </p>
+    {:else}
+      <p class="quiet" id="setup-timeout-hint">
+        {#if local}
+          A big model on a laptop can take minutes over a long group. Give it
+          longer if it gives up before it answers.
+        {:else}
+          How long to wait before giving up.
+        {/if}
+      </p>
     {/if}
   </div>
 

@@ -5,6 +5,7 @@ import {
   blurbInput,
 } from "@/core/model-blurb";
 import { STEPS_INSTRUCTION, STEPS_SCHEMA } from "@/core/model-steps";
+import { timeoutFor } from "@/core/model-settings";
 import type { LineModel, ModelError } from "@/core/ports/types";
 import { ok, type Result } from "@/core/result";
 import type { FetchLike } from "@/nutrisho/client";
@@ -33,6 +34,8 @@ export interface LocalModelSettings {
   readonly model: string;
   /** The server's own key, when it asks for one; empty when it does not. */
   readonly key: string;
+  /** How long to wait for an answer; `LOCAL_TIMEOUT_SECONDS` when unset. */
+  readonly timeoutSeconds?: number;
 }
 
 /** `mlx_lm.server --model mlx-community/Qwen3-8B-4bit --port 8080` */
@@ -54,11 +57,13 @@ export interface LocalModelDeps {
   /** Undefined while no model is set up; read on every call. */
   readonly loadSettings: () => Promise<LocalModelSettings | undefined>;
   readonly hasHostPermission: (address: string) => Promise<boolean>;
-  readonly timeoutMs?: number;
 }
 
-/** A local model on an ordinary machine can take its time over a long group. */
-export const LOCAL_TIMEOUT_MS = 60_000;
+/**
+ * A local model on an ordinary machine can take minutes over a long group,
+ * and, not streamed, answers nothing until it is done.
+ */
+export const LOCAL_TIMEOUT_SECONDS = timeoutFor("mlx");
 
 const CHAT_PATH = "/v1/chat/completions";
 const MODELS_PATH = "/v1/models";
@@ -137,8 +142,6 @@ interface Task {
 }
 
 export function createOpenAiCompatibleModel(deps: LocalModelDeps): LineModel {
-  const timeoutMs = deps.timeoutMs ?? LOCAL_TIMEOUT_MS;
-
   /** The settings, once a model is set up and may be reached. */
   async function ready(): Promise<Result<LocalModelSettings, ModelError>> {
     const settings = await deps.loadSettings();
@@ -183,7 +186,7 @@ export function createOpenAiCompatibleModel(deps: LocalModelDeps): LineModel {
   async function ask(task: Task): Promise<Result<unknown, ModelError>> {
     const settings = await ready();
     if (!settings.ok) return settings;
-    const { address, model } = settings.value;
+    const { address, model, timeoutSeconds } = settings.value;
     const reply = await post(
       deps.fetch,
       `${address}${CHAT_PATH}`,
@@ -204,7 +207,7 @@ export function createOpenAiCompatibleModel(deps: LocalModelDeps): LineModel {
           { role: "user", content: JSON.stringify(task.input) },
         ],
       },
-      timeoutMs,
+      (timeoutSeconds ?? LOCAL_TIMEOUT_SECONDS) * 1000,
     );
     if (!reply.ok) return reply;
     const body = await jsonOf(reply.value);
