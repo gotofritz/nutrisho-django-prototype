@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EMPTY_ROW } from "@/core/ingredient-line";
 import {
@@ -419,6 +419,66 @@ describe("adding ingredients", () => {
       ...DRAFT.groups[1]!.rows,
       EMPTY_ROW,
     ]);
+  });
+});
+
+// Only one group is open, so opening or adding one folds the open one above
+// it, and everything below jumps up by what it gave back. The page scrolls by
+// as much, so the group stays where the user clicked.
+describe("keeping a group where it was clicked", () => {
+  /** Where an element's top sits, in a layout jsdom does not do. */
+  function layOut(top: (element: HTMLElement) => number) {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        return new DOMRect(0, top(this), 300, 40);
+      },
+    );
+  }
+
+  const isGroupOneOpen = () =>
+    screen.getByRole("region", { name: "Group 1" }).querySelector("input") !==
+    null;
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("scrolls the new group to where + group was", async () => {
+    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    layOut((element) => {
+      const label = element.getAttribute("aria-label");
+      if (label === "Add an ingredient group") return 500;
+      if (label === "Group 3") return 380;
+      return 0;
+    });
+    renderLiveEditor();
+
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Add an ingredient group" }),
+    );
+
+    await vi.waitFor(() => expect(scrollBy).toHaveBeenCalledWith(0, -120));
+  });
+
+  it("scrolls the group opened to where it was", async () => {
+    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    layOut((element) =>
+      element.getAttribute("aria-label") === "Group 2"
+        ? isGroupOneOpen()
+          ? 600
+          : 350
+        : 0,
+    );
+    renderLiveEditor();
+
+    await fireEvent.click(
+      within(screen.getByRole("region", { name: "Group 2" })).getByRole(
+        "button",
+        { name: "Collapse group 2" },
+      ),
+    );
+
+    await vi.waitFor(() => expect(scrollBy).toHaveBeenCalledWith(0, -250));
   });
 });
 
