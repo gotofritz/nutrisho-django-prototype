@@ -1,3 +1,13 @@
+## ext-v0.3.0 (2026-12-01)
+
+### Feat
+
+- let each model set-up say how long to wait for an answer (#219)
+
+### Fix
+
+- keep a new or opened group where it was clicked (#221)
+
 ## ext-v0.2.0 (2026-11-28)
 
 ### Feat
