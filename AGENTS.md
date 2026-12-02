@@ -37,7 +37,9 @@ server's skip changes under `extension/` alone. Never put a path filter on a
 workflow's triggers: a skipped workflow never reports, and a required check
 would wait for it for ever. Release tags are `server-v<version>` and
 `ext-v<version>`. Repo-wide files (`.github/`, `.claude/`, `AGENTS.md`,
-`.pre-commit-config.yaml`, `docs/`) stay at the root.
+`.pre-commit-config.yaml`, `docs/`) stay at the root, and so does
+`terraform/github/`, the repository's settings on GitHub: change a setting
+there, not on GitHub.
 
 ## Plans
 
