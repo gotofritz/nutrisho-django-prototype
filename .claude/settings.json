@@ -66,6 +66,15 @@
             "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-tdd.sh"
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-branch-name.sh"
+          }
+        ]
       }
     ]
   },

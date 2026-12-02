@@ -186,6 +186,7 @@ test-cov: ## Run tests with coverage, failing under 95%, and write htmlcov/ (pas
 test-hooks: ## Run the regression tests for the Claude Code hooks in .claude/hooks (not part of qa)
 	bash .claude/hooks/test-caveman-patterns.sh
 	bash .claude/hooks/test-check-tdd.sh
+	bash .claude/hooks/test-check-branch-name.sh
 
 typecheck: ## Run ty for static type checking
 	$(IN_SERVER) uv run ty check src tests
