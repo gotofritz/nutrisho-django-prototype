@@ -1,9 +1,10 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { tick, type Snippet } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
 
   import AskButton from "./AskButton.svelte";
   import { fitText } from "./fit-text.dom";
+  import { holdAt } from "./keep-in-place.dom";
 
   import type { IngredientRow } from "@/core/ingredient-line";
   import { lineOf } from "@/core/model-answer";
@@ -350,10 +351,32 @@
     onChange(splitGroupAt(draft, groupIndex, rowIndex));
   }
 
-  /** One group is open at a time, kept with the draft: ▲ closes it, ▼ opens another. */
-  function toggleGroup(groupIndex: number) {
+  /** Each group's section, to keep one in place as the open group folds. */
+  const groupSections: (HTMLElement | null | undefined)[] = [];
+
+  /**
+   * One group is open at a time, kept with the draft: ▲ closes it, ▼ opens
+   * another. The one opened stays where it was, though the one open above it
+   * folds.
+   */
+  async function toggleGroup(groupIndex: number) {
+    const section = groupSections[groupIndex];
+    const top = section?.getBoundingClientRect().top;
     const open = draft.openGroup === groupIndex ? undefined : groupIndex;
     onChange(withOpenGroup(draft, open));
+    if (top === undefined) return;
+    await tick();
+    holdAt(section, top);
+  }
+
+  /** A new group, open, where + group was clicked: the open group folds above it. */
+  async function addGroupInPlace(event: MouseEvent) {
+    const top = (event.currentTarget as HTMLElement).getBoundingClientRect()
+      .top;
+    const added = draft.groups.length;
+    onChange(addGroup(draft));
+    await tick();
+    holdAt(groupSections[added], top);
   }
 
   /** Delete a group; an open row in a group after it moves up with it. */
@@ -628,7 +651,11 @@
   {/if}
   {#each draft.groups as group, groupIndex (groupIndex)}
     {@const groupShut = draft.openGroup !== groupIndex}
-    <section class="group" aria-label="Group {groupIndex + 1}">
+    <section
+      class="group"
+      aria-label="Group {groupIndex + 1}"
+      bind:this={groupSections[groupIndex]}
+    >
       <div class="group-head">
         {#if groupShut}
           <p class="summary">{groupSummary(group)}</p>
@@ -889,7 +916,7 @@
     type="button"
     class="add"
     aria-label="Add an ingredient group"
-    onclick={() => onChange(addGroup(draft))}
+    onclick={addGroupInPlace}
   >
     + group
   </button>

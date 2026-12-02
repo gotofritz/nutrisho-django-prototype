@@ -19,6 +19,7 @@ import {
   removeSetup,
   saveSetup,
   suggestName,
+  secondsTyped,
   withHold,
   type ModelChoices,
   type ModelSetup,
@@ -35,18 +36,21 @@ describe("defaultsFor", () => {
       address: "http://localhost:8080",
       model: "mlx-community/Qwen3-8B-4bit",
       key: "",
+      timeoutSeconds: 180,
     });
     expect(defaultsFor("llama")).toEqual({
       backend: "llama",
       address: "http://localhost:8081",
       model: "",
       key: "",
+      timeoutSeconds: 180,
     });
     expect(defaultsFor("anthropic")).toEqual({
       backend: "anthropic",
       address: "https://api.anthropic.com",
       model: "claude-haiku-5-5",
       key: "",
+      timeoutSeconds: 30,
     });
     expect(defaultsFor("built-in")).toEqual(BUILT_IN);
   });
@@ -76,9 +80,41 @@ describe("checkModelSettings", () => {
         address: "http://127.0.0.1:8080",
         model: "mlx-community/Qwen3-8B-4bit",
         key: "",
+        timeoutSeconds: 180,
       },
     });
   });
+
+  // A big model on a laptop can take minutes over a long group.
+  it("takes how long to wait for an answer, or the backend's own", () => {
+    const { backend, address, model, key } = defaultsFor("llama");
+    const saved = { backend, address, model, key };
+
+    expect(
+      checkModelSettings({ ...defaultsFor("mlx"), timeoutSeconds: 600 }),
+    ).toMatchObject({ ok: true, value: { timeoutSeconds: 600 } });
+    expect(checkModelSettings(saved)).toMatchObject({
+      ok: true,
+      value: { timeoutSeconds: 180 },
+    });
+  });
+
+  it.each([Number.NaN, 9, 901, 12.5])(
+    "refuses to wait %j seconds",
+    (timeoutSeconds) => {
+      expect(
+        checkModelSettings({ ...defaultsFor("mlx"), timeoutSeconds }),
+      ).toEqual({
+        ok: false,
+        error: [
+          {
+            field: "timeout",
+            message: "Wait between 10 and 900 seconds.",
+          },
+        ],
+      });
+    },
+  );
 
   it.each([
     ["", "Enter the address the server listens at."],
@@ -148,11 +184,32 @@ describe("checkModelSettings", () => {
   });
 });
 
+describe("secondsTyped", () => {
+  it("reads whole seconds, and nothing else", () => {
+    expect(secondsTyped(" 240 ")).toBe(240);
+    expect(secondsTyped("")).toBeNaN();
+    expect(secondsTyped("2m")).toBeNaN();
+    expect(secondsTyped("1.5")).toBeNaN();
+  });
+});
+
 describe("readModelSettings", () => {
   it("reads what was saved", () => {
     expect(readModelSettings(defaultsFor("llama"))).toEqual(
       defaultsFor("llama"),
     );
+  });
+
+  // Saved before the wait could be set: the backend's own applies.
+  it("leaves out a wait that was not saved, or is not one", () => {
+    const { backend, address, model, key } = defaultsFor("mlx");
+    const before = { backend, address, model, key };
+
+    expect(readModelSettings(before)).toEqual(before);
+    expect(readModelSettings({ ...before, timeoutSeconds: "long" })).toEqual(
+      before,
+    );
+    expect(readModelSettings({ ...before, timeoutSeconds: 5 })).toEqual(before);
   });
 
   it.each([
@@ -188,8 +245,15 @@ const BOTH: ModelChoices = { setups: [MLX, HAIKU], chosen: "1" };
 
 /** A set-up as the form hands it over, before it has an id. */
 function unsaved(setup: ModelSetup): UnsavedSetup {
-  const { backend, address, model, key, name } = setup;
-  return { backend, address, model, key, name };
+  const { backend, address, model, key, timeoutSeconds, name } = setup;
+  return {
+    backend,
+    address,
+    model,
+    key,
+    name,
+    ...(timeoutSeconds === undefined ? {} : { timeoutSeconds }),
+  };
 }
 
 describe("choicesFrom", () => {
@@ -248,6 +312,12 @@ describe("chosenSettings", () => {
   it("gives the adapters the default set-up, less its name", () => {
     expect(chosenSettings(BOTH)).toEqual(defaultsFor("mlx"));
     expect(chosenSettings(NO_CHOICES)).toEqual(BUILT_IN);
+    expect(
+      chosenSettings({
+        setups: [{ ...MLX, timeoutSeconds: 600 }],
+        chosen: "1",
+      }).timeoutSeconds,
+    ).toBe(600);
   });
 });
 

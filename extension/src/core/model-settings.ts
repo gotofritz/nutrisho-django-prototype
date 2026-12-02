@@ -19,9 +19,14 @@ export interface ModelSettings {
   readonly model: string;
   /** Anthropic's key, or a local server's own when it asks for one; "" otherwise. */
   readonly key: string;
+  /**
+   * How long to wait for an answer before giving up; the backend's own
+   * (`timeoutFor`) when unset, as it was before it could be set.
+   */
+  readonly timeoutSeconds?: number;
 }
 
-export type ModelField = "address" | "model" | "key";
+export type ModelField = "address" | "model" | "key" | "timeout";
 
 export interface ModelIssue {
   readonly field: ModelField;
@@ -44,6 +49,39 @@ export const BACKENDS: readonly { id: ModelBackend; label: string }[] = [
   { id: "anthropic", label: "Anthropic, with your own key" },
 ];
 
+/**
+ * How long a model gets to answer. A big model on a laptop can take minutes
+ * over a long group, and a server answers nothing until it is done; Anthropic
+ * is quick, or is not coming.
+ */
+const TIMEOUT_SECONDS: Readonly<Record<ModelBackend, number>> = {
+  "built-in": 0,
+  mlx: 180,
+  llama: 180,
+  anthropic: 30,
+};
+const TIMEOUT_RANGE_SECONDS = { min: 10, max: 900 } as const;
+
+/** The backend's own wait, for a set-up saved before it could be set. */
+export function timeoutFor(backend: ModelBackend): number {
+  return TIMEOUT_SECONDS[backend];
+}
+
+function isTimeout(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= TIMEOUT_RANGE_SECONDS.min &&
+    value <= TIMEOUT_RANGE_SECONDS.max
+  );
+}
+
+/** Whole seconds as typed; NaN for anything else, which the check refuses. */
+export function secondsTyped(typed: string): number {
+  const text = typed.trim();
+  return /^\d+$/.test(text) ? Number(text) : Number.NaN;
+}
+
 const DEFAULTS: Readonly<Record<ModelBackend, ModelSettings>> = {
   "built-in": BUILT_IN,
   // `mlx_lm.server --model mlx-community/Qwen3-8B-4bit --port 8080`
@@ -52,6 +90,7 @@ const DEFAULTS: Readonly<Record<ModelBackend, ModelSettings>> = {
     address: "http://localhost:8080",
     model: "mlx-community/Qwen3-8B-4bit",
     key: "",
+    timeoutSeconds: TIMEOUT_SECONDS.mlx,
   },
   // `llama-server -hf unsloth/Qwen3-8B-GGUF:UD-Q4_K_XL --port 8081`
   llama: {
@@ -59,6 +98,7 @@ const DEFAULTS: Readonly<Record<ModelBackend, ModelSettings>> = {
     address: "http://localhost:8081",
     model: "",
     key: "",
+    timeoutSeconds: TIMEOUT_SECONDS.llama,
   },
   // Splitting short lines needs a quick, cheap model.
   anthropic: {
@@ -66,6 +106,7 @@ const DEFAULTS: Readonly<Record<ModelBackend, ModelSettings>> = {
     address: ANTHROPIC_ADDRESS,
     model: "claude-haiku-5-5",
     key: "",
+    timeoutSeconds: TIMEOUT_SECONDS.anthropic,
   },
 };
 
@@ -128,8 +169,15 @@ export function checkModelSettings(
       });
     }
   }
+  const timeoutSeconds = input.timeoutSeconds ?? timeoutFor(input.backend);
+  if (!isTimeout(timeoutSeconds)) {
+    issues.push({
+      field: "timeout",
+      message: `Wait between ${TIMEOUT_RANGE_SECONDS.min} and ${TIMEOUT_RANGE_SECONDS.max} seconds.`,
+    });
+  }
   if (issues.length > 0) return err(issues);
-  return ok({ backend: input.backend, address, model, key });
+  return ok({ backend: input.backend, address, model, key, timeoutSeconds });
 }
 
 /** What was stored, or the built-in scan when it is not a choice. */
@@ -145,7 +193,15 @@ export function readModelSettings(stored: unknown): ModelSettings {
   ) {
     return BUILT_IN;
   }
-  return { backend, address: raw.address, model: raw.model, key: raw.key };
+  const read = {
+    backend,
+    address: raw.address,
+    model: raw.model,
+    key: raw.key,
+  };
+  return isTimeout(raw.timeoutSeconds)
+    ? { ...read, timeoutSeconds: raw.timeoutSeconds }
+    : read;
 }
 
 /** The host permission the model needs, as a match pattern; none built in. */
@@ -280,8 +336,11 @@ export function chosenSetup(choices: ModelChoices): ModelSetup | undefined {
 export function chosenSettings(choices: ModelChoices): ModelSettings {
   const setup = chosenSetup(choices);
   if (setup === undefined) return BUILT_IN;
-  const { backend, address, model, key } = setup;
-  return { backend, address, model, key };
+  const { backend, address, model, key, timeoutSeconds } = setup;
+  const settings = { backend, address, model, key };
+  return timeoutSeconds === undefined
+    ? settings
+    : { ...settings, timeoutSeconds };
 }
 
 /**

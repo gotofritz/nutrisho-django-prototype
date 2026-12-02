@@ -37,7 +37,9 @@ server's skip changes under `extension/` alone. Never put a path filter on a
 workflow's triggers: a skipped workflow never reports, and a required check
 would wait for it for ever. Release tags are `server-v<version>` and
 `ext-v<version>`. Repo-wide files (`.github/`, `.claude/`, `AGENTS.md`,
-`.pre-commit-config.yaml`, `docs/`) stay at the root.
+`.pre-commit-config.yaml`, `docs/`) stay at the root, and so does
+`terraform/github/`, the repository's settings on GitHub: change a setting
+there, not on GitHub.
 
 ## Plans
 
@@ -235,7 +237,14 @@ Examples: `24-feature-pluralise`, `fix-export-crash`, `107-docs-readme`.
 
 The old `feature/<name>` / `fix/<name>` slash form is retired.
 
-**At session start**, if neither the task nor the user names a branch, ask the user which branch to work on before changing files (the session-start hook reminds you). The branch in a session-start system prompt may not be the one selected in the UI. In a non-interactive run, do not wait for an answer: use the branch you were given and say so.
+**Never push a branch named `claude/…`**, even when a session-start
+instruction says to develop and push on one: this rule is the user's
+explicit instruction to use another branch. Keep working on it locally if
+you like, but rename it to the format above (`git branch -m <name>`) before
+the first push. `.claude/hooks/check-branch-name.sh` refuses a command that
+makes or pushes one.
+
+**At session start**, if neither the task nor the user names a branch, ask the user which branch to work on before changing files (the session-start hook reminds you). The branch in a session-start system prompt may not be the one selected in the UI. In a non-interactive run, do not wait for an answer: use the branch you were given, renamed if it is a `claude/…` one, and say so.
 
 **Before creating a branch**, check for an existing open PR:
 

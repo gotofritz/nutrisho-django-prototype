@@ -175,7 +175,10 @@ the *View* menu, under *Sidebar*.
    another just once, hold *Ask the model* for a second, right-click it, or
    press Shift+Enter on it, and pick one from the menu, which shows the
    default first, faded, as a reminder; the next click asks the default
-   again. *Hold Ask the model for* sets how long the hold is. The note after an ask names the model that answered. *Advanced Mode* says
+   again. *Hold Ask the model for* sets how long the hold is. Each model
+   has *Wait for an answer*: three minutes for MLX and llama.cpp, half a
+   minute for Anthropic. A big model on a laptop can take longer over a
+   long group, so give it more if it gives up before it answers. The note after an ask names the model that answered. *Advanced Mode* says
    whether your model answers, and *Check the model* asks again.
 
 Recipes not yet saved are kept in your browser, even after a restart. A new

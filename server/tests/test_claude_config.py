@@ -24,6 +24,11 @@ def hook_commands(settings: dict) -> list[str]:
     ]
 
 
+def pre_tool_use_groups(matcher: str) -> list[dict]:
+    """The PreToolUse groups for one matcher."""
+    return [group for group in SETTINGS["hooks"]["PreToolUse"] if group["matcher"] == matcher]
+
+
 def session_start_groups(command_part: str) -> list[dict]:
     """The SessionStart groups whose hooks run a command containing `command_part`."""
     return [
@@ -65,11 +70,19 @@ def test_branch_hook_does_not_block_non_interactive_runs():
 
 def test_agents_cannot_write_extension_code_before_its_test():
     """Anklipper's TDD hook checks every Write and Edit; it gates only `extension/` (#162)."""
-    (group,) = SETTINGS["hooks"]["PreToolUse"]
+    (group,) = pre_tool_use_groups("Write|Edit")
 
-    assert group["matcher"] == "Write|Edit"
     assert [hook["command"] for hook in group["hooks"]] == [
         'bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/check-tdd.sh'
+    ]
+
+
+def test_agents_cannot_make_or_push_a_claude_branch():
+    """A cloud session's claude/ branch is renamed before it is pushed (AGENTS.md)."""
+    (group,) = pre_tool_use_groups("Bash")
+
+    assert [hook["command"] for hook in group["hooks"]] == [
+        'bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/check-branch-name.sh'
     ]
 
 
