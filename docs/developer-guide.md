@@ -493,7 +493,9 @@ docs/
 reminds the assistant to confirm the branch. A `PreToolUse` hook,
 `.claude/hooks/check-tdd.sh` (from anklipper), stops the assistant writing a
 TypeScript or Svelte module under `extension/` before a test of the same stem
-exists. Project skills live in
+exists. Another, `.claude/hooks/check-branch-name.sh`, refuses a shell command
+that makes or pushes a branch named `claude/…`, the name a cloud session is
+given, so the branch is renamed to AGENTS.md's format first. Project skills live in
 `.claude/skills/<name>/SKILL.md`; `tdd` is the one AGENTS.md mandates.
 
 It also turns on caveman mode (terse replies, a status-line badge) for every
