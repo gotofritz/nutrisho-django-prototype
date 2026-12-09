@@ -1,6 +1,9 @@
 """Tests for settings configuration (Plan 001)."""
 
+import inspect
+
 import pytest
+from sentry_sdk.consts import ClientConstructor
 
 
 def test_prod_missing_secret_key_raises(monkeypatch):
@@ -198,8 +201,17 @@ def test_prod_initialises_sentry_when_dsn_set(monkeypatch):
         _reload_prod(monkeypatch)
 
     init.assert_called_once()
-    assert init.call_args.kwargs["dsn"] == "https://key@o0.ingest.sentry.io/0"
-    assert init.call_args.kwargs["send_default_pii"] is False
+    kwargs = init.call_args.kwargs
+    # The arguments must be ones the installed SDK accepts: a mock takes any.
+    inspect.signature(ClientConstructor).bind(**kwargs)
+    assert kwargs["dsn"] == "https://key@o0.ingest.sentry.io/0"
+    collection = kwargs["data_collection"]
+    assert collection["user_info"] is False
+    assert collection["http_bodies"] == []
+    assert collection["database_query_data"] is False
+    for category in ("cookies", "url_query_params"):
+        assert "-ip" in collection[category]["terms"]
+    assert "-ip" in collection["http_headers"]["request"]["terms"]
 
 
 def test_prod_skips_sentry_without_dsn(monkeypatch):
