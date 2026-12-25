@@ -35,7 +35,7 @@ def test_qa_hook_runs_make_qa_frozen():
     `UV_EXCLUDE_NEWER` that differs from the lock's recorded setting makes a plain
     `uv run` re-resolve.
     """
-    assert local_hook("qa")["entry"] == "env UV_FROZEN=1 make qa"
+    assert local_hook("qa")["entry"] == "env UV_FROZEN=1 make -C server qa"
 
 
 def test_commit_msg_hooks_are_installed_by_default():
@@ -44,11 +44,11 @@ def test_commit_msg_hooks_are_installed_by_default():
 
 
 def test_extension_changes_run_the_extension_checks():
-    """A commit under `extension/`, or to the site's look it copies, runs `make ext-qa` once."""
+    """A commit under `extension/`, or to the site's look it copies, runs `make qa` there once."""
     hook = local_hook("ext-qa")
     files = re.compile(hook["files"])
 
-    assert hook["entry"] == "make ext-qa"
+    assert hook["entry"] == "make -C extension qa"
     assert hook["pass_filenames"] is False
     for path in [
         "extension/src/sidebar/Sidebar.svelte",

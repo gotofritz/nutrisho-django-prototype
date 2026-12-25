@@ -50,9 +50,9 @@ def test_resolve_row_names_creates_new_ingredients_private_to_the_owner(user):
     """Unknown names become the owner's private ingredients."""
     row = IngredientInRecipe()
     resolve_row_names(row, owner=user, ingredient_name=" fresh-cheese ", substitute_name="other")
-    assert row.ingredient.ingredient_name == "fresh-cheese"  # ty: ignore[unresolved-attribute]
-    assert row.ingredient.owner == user  # ty: ignore[unresolved-attribute]
-    assert row.substitute.ingredient_name == "other"  # ty: ignore[unresolved-attribute]
+    assert row.ingredient.ingredient_name == "fresh-cheese"  # ty: ignore[missing-attribute]
+    assert row.ingredient.owner == user  # ty: ignore[missing-attribute]
+    assert row.substitute.ingredient_name == "other"  # ty: ignore[missing-attribute]
 
 
 @pytest.mark.django_db

@@ -231,6 +231,8 @@ AUDIT = ROOT / ".github/workflows/server-audit.yml"
     [
         (SERVER, ["extension/src/clip.ts"], "false"),
         (SERVER, ["extension/package.json", "extension/README.md"], "false"),
+        (SERVER, ["extension/src/Main.ts"], "false"),
+        (SERVER, ["extension/Makefile"], "true"),
         (SERVER, ["server/src/recipes/models.py"], "true"),
         (SERVER, ["extension/src/clip.ts", "AGENTS.md"], "true"),
         (SERVER, [".github/workflows/extension.yml"], "true"),
@@ -242,6 +244,8 @@ AUDIT = ROOT / ".github/workflows/server-audit.yml"
         (EXTENSION_WORKFLOW, [".github/workflows/extension.yml"], "true"),
         (EXTENSION_WORKFLOW, [".github/scripts/touches.sh"], "true"),
         (EXTENSION_WORKFLOW, ["Makefile"], "true"),
+        (EXTENSION_WORKFLOW, ["mk/common.mk"], "true"),
+        (EXTENSION_WORKFLOW, ["server/mk/python.mk"], "false"),
         (EXTENSION_WORKFLOW, [".pre-commit-config.yaml"], "true"),
         (EXTENSION_WORKFLOW, ["server/tests/api_examples/save.json"], "true"),
         (EXTENSION_WORKFLOW, ["server/src/recipes/static/css/style.css"], "true"),
@@ -256,8 +260,9 @@ def test_the_checks_run_for_the_files_they_cover(
 ):
     """Each part's checks run for the files they concern (#145).
 
-    The server skips extension-only changes; the extension runs for its own files,
-    its workflow, the Makefile, the hooks, the API examples its tests read and the
+    The server skips extension-only changes, but for its Makefile, which the
+    server's tests check; the extension runs for its own files,
+    its workflow, the root Makefile and `mk/`, the hooks, the API examples its tests read and the
     site's stylesheet, fonts and plate it copies.
     """
     assert decide(path, changed, tmp_path) == runs
@@ -309,7 +314,7 @@ def test_ci_builds_the_badge_with_make():
     """The badge JSON is written by `make coverage-badge` in the QA job."""
     ci = load(ROOT / ".github/workflows/server.yml")
 
-    assert "make coverage-badge" in run_lines({"jobs": {"qa": ci["jobs"]["qa"]}})
+    assert "make -C server coverage-badge" in run_lines({"jobs": {"qa": ci["jobs"]["qa"]}})
 
 
 def test_badge_job_runs_no_code_of_its_own():
@@ -373,7 +378,7 @@ def test_ci_has_no_css_build_step():
     runs = [step.get("run", "") for step in qa_job_steps()]
 
     assert "make css" not in runs
-    assert "make qa" in runs
+    assert "make -C server qa" in runs
 
 
 PR_TITLE = ROOT / ".github/workflows/pr-title.yml"
@@ -409,7 +414,7 @@ def test_ci_runs_the_browser_tests_in_chromium():
 
     install = runs.index("uv sync --locked --all-groups")
     chromium = runs.index("uv run playwright install --only-shell chromium")
-    e2e = next(i for i, run in enumerate(runs) if run.startswith("make e2e"))
+    e2e = next(i for i, run in enumerate(runs) if run.startswith("make -C server e2e"))
     assert install < chromium < e2e
 
 
@@ -445,7 +450,7 @@ def test_the_extension_zips_are_built_by_the_checks_on_main():
     zip_step, upload = [
         step
         for step in steps(extension_job())
-        if step.get("run") == "make ext-zip"
+        if step.get("run") == "make -C extension zip"
         or step.get("uses", "").startswith("actions/upload-artifact@")
     ]
 
@@ -568,10 +573,10 @@ def test_ext_sign_job_tells_firefox_where_the_new_version_is():
 
 
 def test_the_extension_checks_run_through_make():
-    """CI installs from the lockfile and runs the same `make ext-qa` as a developer does."""
+    """CI installs from the lockfile and runs the same `make qa` as a developer does."""
     runs = [step.get("run", "") for step in steps(extension_job())]
 
-    assert runs.index("make ext-install") < runs.index("make ext-qa")
+    assert runs.index("make -C extension setup") < runs.index("make -C extension qa")
 
 
 def test_the_extension_uses_the_node_and_pnpm_it_pins():

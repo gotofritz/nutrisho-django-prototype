@@ -29,7 +29,7 @@ _NOT_COPIED: dict[type[Model], set[str]] = {
 
 
 def _copied_fields(model: type[Model]) -> list:
-    fields = model._meta.concrete_fields  # ty: ignore[unresolved-attribute]  # no Django stubs
+    fields = model._meta.concrete_fields  # ty: ignore[missing-attribute]  # no Django stubs
     return [f for f in fields if f.name not in _NOT_COPIED[model]]
 
 

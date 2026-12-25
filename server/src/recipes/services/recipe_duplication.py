@@ -31,7 +31,7 @@ def duplicate_recipe(original: Recipe) -> Recipe:
             _clone(iir, ingredient_group_id=new_group_ids[iir.ingredient_group_id])
             for iir in IngredientInRecipe.objects.filter(ingredient_group__recipe=original)
         )
-        new.tags.add(*original.tags.all())  # ty: ignore[unresolved-attribute]  # reverse M2M
+        new.tags.add(*original.tags.all())  # ty: ignore[missing-attribute]  # reverse M2M
     return new
 
 
@@ -66,7 +66,7 @@ def _clone[M: Model](row: M, **overrides: object) -> M:
     """
     values = {
         field.attname: getattr(row, field.attname)
-        for field in row._meta.concrete_fields  # ty: ignore[unresolved-attribute]  # no Django stubs
+        for field in row._meta.concrete_fields  # ty: ignore[missing-attribute]  # no Django stubs
         if not field.primary_key
     }
     return type(row)(**values | overrides)

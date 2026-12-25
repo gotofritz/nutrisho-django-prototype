@@ -47,7 +47,7 @@ walk the results.
 Recipes live in the database, nowhere else. To take a copy:
 
 ```bash
-make backup
+make -C server backup
 ```
 
 This writes the whole database — every recipe, ingredient and user — to
@@ -64,7 +64,7 @@ sqlite3 db.sqlite3 < docs/dump-20261030-001904.sql
 
 The database is `server/db.sqlite3`. While the app runs, recent changes can sit
 in `db.sqlite3-wal` rather than `db.sqlite3`. Never delete that file, and never copy `db.sqlite3` on its own as
-a backup: use `make backup`, which always sees every saved change.
+a backup: use `make -C server backup`, which always sees every saved change.
 
 ---
 
@@ -164,7 +164,7 @@ ignoring case — `Onion` and `onion` can no longer both exist. If your database
 predates that rule, list the clashes **before** migrating:
 
 ```bash
-make manage ARGS="find_ingredient_duplicates"
+make -C server manage ARGS="find_ingredient_duplicates"
 ```
 
 Merge whatever it reports with the tool above, then run the migration. The same
@@ -215,8 +215,8 @@ Units typed before the list existed are still shown as typed. To move them onto
 the list, review what would change, then apply it:
 
 ```bash
-make manage ARGS="normalise_units"          # dry run: each value and what it becomes
-make manage ARGS="normalise_units --apply"
+make -C server manage ARGS="normalise_units"          # dry run: each value and what it becomes
+make -C server manage ARGS="normalise_units --apply"
 ```
 
 Anything it does not recognise is left alone: add it as another spelling of a
@@ -228,8 +228,8 @@ built-in list of common ones, mostly American names for British ones, can be
 added in one go. Review it, then apply it:
 
 ```bash
-make manage ARGS="add_ingredient_synonyms"          # dry run: each alias and what it means
-make manage ARGS="add_ingredient_synonyms --apply"
+make -C server manage ARGS="add_ingredient_synonyms"          # dry run: each alias and what it means
+make -C server manage ARGS="add_ingredient_synonyms --apply"
 ```
 
 It adds an alias only for an ingredient already on the shared list, folds in

@@ -71,7 +71,7 @@ VERSION = 1
 
 
 def _max_length(model: type[Model], column: str) -> int:
-    return model._meta.get_field(column).max_length  # ty: ignore[unresolved-attribute]  # no Django stubs
+    return model._meta.get_field(column).max_length  # ty: ignore[missing-attribute]  # no Django stubs
 
 
 # SQLite does not enforce a column's `max_length`, so the reader does (#78). Long

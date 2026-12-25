@@ -123,11 +123,11 @@ def test_the_source_model_is_gone():
     with pytest.raises(LookupError):
         apps.get_model("recipes", "Source")
     with pytest.raises(FieldDoesNotExist):
-        Recipe._meta.get_field("source")  # ty: ignore[unresolved-attribute]  # no Django stubs
+        Recipe._meta.get_field("source")  # ty: ignore[missing-attribute]  # no Django stubs
 
 
 @pytest.mark.parametrize("name", ["duration", "extra_info"])
 def test_unused_step_columns_are_gone(name):
     """Never written, and #19's reusable steps need neither."""
     with pytest.raises(FieldDoesNotExist):
-        Step._meta.get_field(name)  # ty: ignore[unresolved-attribute]  # no Django stubs
+        Step._meta.get_field(name)  # ty: ignore[missing-attribute]  # no Django stubs

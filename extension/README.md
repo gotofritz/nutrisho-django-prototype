@@ -33,7 +33,7 @@ A change reaches an installed clipper only through a release, so a merged PR
 is not enough on its own. To release what has merged since the last `ext-v`
 tag:
 
-1. Run `make ext-release` from the repository root, on a clean checkout. It
+1. Run `make -C extension release` from the repository root, on a clean checkout. It
    makes a `chore-release-ext-v<next>` branch off `origin/main` with the new
    version and its section of [`CHANGELOG.md`](CHANGELOG.md)
 2. Push the branch, open a PR titled `chore(release): ext-v<next>`, and
@@ -51,7 +51,7 @@ the release and unzip it, then open `chrome://extensions`, turn on
 *Developer mode* and choose *Load unpacked* on that folder. Next time, unzip
 over the same folder and click the clipper's reload icon there.
 
-To try what is on `main` before releasing it, pull, run `make ext-build`, and
+To try what is on `main` before releasing it, pull, run `make -C extension build`, and
 load the build by hand: in Firefox from `about:debugging` (see below), which
 stands in for the installed copy until Firefox restarts, and in Chrome with
 *Load unpacked* on `.output/chrome-mv3/`. The developer guide has
@@ -65,22 +65,22 @@ You need Node and pnpm at the versions in [`.nvmrc`](.nvmrc) and
 the right pnpm. Run everything from the repository root:
 
 ```bash
-make ext-install              # dependencies, from pnpm-lock.yaml
-make ext-dev                  # Firefox, in a fresh profile, reloading on change
-make ext-dev BROWSER=chrome   # the same in Chrome
-make ext-test                 # the tests; ARGS="src/sidebar" narrows them
-make ext-qa                   # every check CI runs
-make ext-build                # .output/firefox-mv3/ and .output/chrome-mv3/
-make ext-zip                  # zips of each build, and of the sources for Mozilla
-make ext-preview              # each state of the sidebar and settings, in a plain page
-make ext-release              # a release branch: the next version and its changelog
+make -C extension setup                # dependencies, from pnpm-lock.yaml
+make -C extension dev                  # Firefox, in a fresh profile, reloading on change
+make -C extension dev BROWSER=chrome   # the same in Chrome
+make -C extension test                 # the tests; ARGS="src/sidebar" narrows them
+make -C extension qa                   # every check CI runs
+make -C extension build                # .output/firefox-mv3/ and .output/chrome-mv3/
+make -C extension zip                  # zips of each build, and of the sources for Mozilla
+make -C extension preview              # each state of the sidebar and settings, in a plain page
+make -C extension release              # a release branch: the next version and its changelog
 ```
 
-The other `ext-` targets run `make ext-install` first when `node_modules` is
+The other targets run `make -C extension setup` first when `node_modules` is
 missing or older than `pnpm-lock.yaml` or `package.json`, so a fresh checkout
 or a pull that changed the dependencies needs no separate step.
 
-`make ext-dev` opens the browser for you, through
+`make -C extension dev` opens the browser for you, through
 [web-ext](https://github.com/mozilla/web-ext), in a profile of its own kept
 in `.wxt/firefox-data/`, so the settings you save there survive a restart. To load a build into your own
 Firefox, open `about:debugging`, choose *This Firefox*, then *Load Temporary
@@ -89,9 +89,9 @@ the *View* menu, under *Sidebar*.
 
 ## Using it
 
-1. Start the server (`make dev`, on `http://127.0.0.1:8987`), sign in, and
+1. Start the server (`make -C server dev`, on `http://127.0.0.1:8987`), sign in, and
    make an API key on *Config*, then *API keys*. It is shown once, so copy it
-   then. (`make manage ARGS="create_api_token <username> --name clipper"`
+   then. (`make -C server manage ARGS="create_api_token <username> --name clipper"`
    makes one from the command line.)
 
 2. Open the clipper's settings (from the sidebar, or the add-on's
@@ -209,7 +209,7 @@ next month, and nothing else of yours is touched. Deleting the key, or the
 workspace, cuts the clipper off alone. The organisation's own limit, under
 *Settings*, then *Limits*, still caps everything together.
 
-`make ext-preview` serves [`preview/`](preview/) on Vite's address: a picker of
+`make -C extension preview` serves [`preview/`](preview/) on Vite's address: a picker of
 scenes (nothing clipped, a key expired, a draft filled in, saved, the
 settings), each mounted on the in-memory fakes at a sidebar's width. Use it to
 look at a change of style without loading the extension.
@@ -228,10 +228,10 @@ only.
 
 ## Checks
 
-`make ext-qa` runs Prettier, ESLint, `svelte-check` and `tsc`, Vitest, and a
+`make -C extension qa` runs Prettier, ESLint, `svelte-check` and `tsc`, Vitest, and a
 build for each browser. The same command runs in the git hooks, on any commit
 that touches this directory, and in CI
-([`extension.yml`](../.github/workflows/extension.yml)). `make qa`, the
+([`extension.yml`](../.github/workflows/extension.yml)). `make -C server qa`, the
 server's gate, never needs Node.
 
 Vitest runs two projects: plain TypeScript tests in Node, and component tests
@@ -282,7 +282,7 @@ the Extension section of [`AGENTS.md`](../AGENTS.md#extension).
   Only those count towards its releases, and the server's leave them out.
 - Releases are tagged `ext-v<version>`, separate from the server's
   `server-v<version>`, and its version is the one in `package.json`.
-  `make ext-release` starts one: see
+  `make -C extension release` starts one: see
   [the developer guide](../docs/developer-guide.md#the-extensions-releases).
   When its PR merges, CI tags it, attaches the zips to the GitHub release,
   and has Mozilla sign the Firefox build as an unlisted add-on, whose `.xpi`

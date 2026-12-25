@@ -1,8 +1,8 @@
 name: Server
 
 # The Django app under server/ (#145). A change under extension/ alone skips
-# its checks; everything else, workflows and docs included, runs them, because
-# the server's tests check them. The `changes` job decides, rather than a path
+# its checks; everything else, workflows, docs and extension/Makefile included,
+# runs them, because the server's tests check them. The `changes` job decides, rather than a path
 # filter here, so the workflow always reports and its checks can be required.
 on:
   push:
@@ -39,7 +39,7 @@ jobs:
         id: diff
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: bash .github/scripts/touches.sh server -v '^extension/' >> "$GITHUB_OUTPUT"
+        run: bash .github/scripts/touches.sh server -v '^extension/([^M]|.+/)' >> "$GITHUB_OUTPUT"
 
   qa:
     needs: changes
@@ -65,11 +65,11 @@ jobs:
         run: uv sync --locked --all-groups
 
       - name: Run QA
-        run: make qa
+        run: make -C server qa
 
       - name: Build coverage badge
         if: success() && github.event_name == 'push'
-        run: make coverage-badge
+        run: make -C server coverage-badge
 
       - name: Upload coverage badge
         if: success() && github.event_name == 'push'
@@ -110,7 +110,7 @@ jobs:
         run: uv run playwright install --only-shell chromium
 
       - name: Run browser tests
-        run: make e2e ARGS="--screenshot only-on-failure"
+        run: make -C server e2e ARGS="--screenshot only-on-failure"
 
       - name: Upload failure screenshots
         if: failure()

@@ -62,6 +62,6 @@ def test_quality_checks_document_both_test_targets():
     """The guide says which test target is the fast loop and which is the coverage gate."""
     checks = section(DEVELOPER_GUIDE, "## Quality checks")
 
-    assert "make test " in checks
-    assert "make test-cov" in checks
+    assert "make -C server test " in checks
+    assert "make -C server test-cov" in checks
     assert "CSS build" not in checks

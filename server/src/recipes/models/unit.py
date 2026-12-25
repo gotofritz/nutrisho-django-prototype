@@ -58,6 +58,8 @@ class Unit(models.Model):
         blank=True,
         related_name="private_units",
     )
+    # Django adds this; declared because ty cannot see it without Django stubs
+    owner_id: int | None
     objects = models.Manager()
 
     class Meta:
@@ -109,6 +111,8 @@ class UnitAlias(models.Model):
     id = models.AutoField(primary_key=True)
     alias_name = models.CharField(max_length=UNIT_NAME_MAX_LENGTH)
     unit = models.ForeignKey(Unit, on_delete=models.CASCADE, related_name="aliases")
+    # Django adds this; declared because ty cannot see it without Django stubs
+    unit_id: int
     objects = models.Manager()
 
     class Meta:

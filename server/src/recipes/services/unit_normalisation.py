@@ -93,7 +93,7 @@ def _apply_entry(row: IngredientInRecipe, entry: UnitPlanEntry) -> bool:
         name = str(entry.field)
         word = " ".join(entry.value.lower().split())
         text = append_text(getattr(row, name), word)
-        if len(text) > IngredientInRecipe._meta.get_field(name).max_length:  # ty: ignore[unresolved-attribute]  # no Django stubs
+        if len(text) > IngredientInRecipe._meta.get_field(name).max_length:  # ty: ignore[missing-attribute]  # no Django stubs
             return False
         setattr(row, name, text)
     row.legacy_unit = ""  # ty: ignore[invalid-assignment]  # CharField descriptor

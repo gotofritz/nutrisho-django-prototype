@@ -27,7 +27,7 @@ def number_in_order(rows: Iterable[models.Model]) -> None:
     For rows written together with `bulk_create`, such as an import's (#78).
     """
     for index, row in enumerate(rows):
-        row.index_in_sequence = index  # ty: ignore[unresolved-attribute]  # every sequenced model has it
+        row.index_in_sequence = index  # ty: ignore[missing-attribute]  # every sequenced model has it
 
 
 @transaction.atomic

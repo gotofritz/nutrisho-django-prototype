@@ -103,10 +103,10 @@ def test_ingredient_in_recipe_protects_ingredient(user):
 
 def test_char_fields_are_not_nullable():
     """CharFields should use blank-only emptiness, never NULL (single empty state)."""
-    assert Recipe._meta.get_field("short_description").null is False  # ty: ignore[unresolved-attribute]
-    assert IngredientGroup._meta.get_field("group_name").null is False  # ty: ignore[unresolved-attribute]
-    assert IngredientInRecipe._meta.get_field("legacy_unit").null is False  # ty: ignore[unresolved-attribute]
-    assert IngredientInRecipe._meta.get_field("preparation").null is False  # ty: ignore[unresolved-attribute]
+    assert Recipe._meta.get_field("short_description").null is False  # ty: ignore[missing-attribute]
+    assert IngredientGroup._meta.get_field("group_name").null is False  # ty: ignore[missing-attribute]
+    assert IngredientInRecipe._meta.get_field("legacy_unit").null is False  # ty: ignore[missing-attribute]
+    assert IngredientInRecipe._meta.get_field("preparation").null is False  # ty: ignore[missing-attribute]
 
 
 @pytest.mark.django_db
@@ -151,8 +151,8 @@ def test_ingredient_plural_name_defaults_to_blank():
     """Ingredient plural name defaults to blank."""
     ingredient = Ingredient.objects.create(ingredient_name="leek")
     assert ingredient.plural_name == ""
-    assert Ingredient._meta.get_field("plural_name").null is False  # ty: ignore[unresolved-attribute]
-    assert Ingredient._meta.get_field("plural_name").blank is True  # ty: ignore[unresolved-attribute]
+    assert Ingredient._meta.get_field("plural_name").null is False  # ty: ignore[missing-attribute]
+    assert Ingredient._meta.get_field("plural_name").blank is True  # ty: ignore[missing-attribute]
 
 
 @pytest.mark.parametrize(
@@ -170,13 +170,13 @@ def test_long_prose_fields_are_text_fields(model, name):
 def test_ingredient_name_and_plural_share_one_limit():
     """A merge writes an ingredient name into plural_name, so both must fit it."""
     for name in ("ingredient_name", "plural_name"):
-        field = Ingredient._meta.get_field(name)  # ty: ignore[unresolved-attribute]
+        field = Ingredient._meta.get_field(name)  # ty: ignore[missing-attribute]
         assert field.max_length == INGREDIENT_NAME_MAX_LENGTH == 128
 
 
 def test_ingredient_name_has_no_column_unique():
     """Uniqueness is the case-insensitive constraints' job, not a column UNIQUE."""
-    assert Ingredient._meta.get_field("ingredient_name").unique is False  # ty: ignore[unresolved-attribute]
+    assert Ingredient._meta.get_field("ingredient_name").unique is False  # ty: ignore[missing-attribute]
 
 
 @pytest.mark.django_db
