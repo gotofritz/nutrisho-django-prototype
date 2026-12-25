@@ -40,6 +40,8 @@ class Cuisine(models.Model):
         blank=True,
         related_name="private_cuisines",
     )
+    # Django adds this; declared because ty cannot see it without Django stubs
+    owner_id: int | None
     objects = models.Manager()
 
     class Meta:

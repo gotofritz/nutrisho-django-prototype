@@ -76,10 +76,11 @@ packages = ["src/nutrisho", "src/recipes"]
 "src" = ""
 
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "nutrisho.settings.test"
+# --ds rather than DJANGO_SETTINGS_MODULE here: the Makefile exports the dev
+# settings, and the environment wins over this file but not over --ds.
 # Browser tests (`e2e`) need Chromium and the built CSS, so the default run skips
 # them; `make e2e` runs them alone.
-addopts = ["--fail-on-template-vars", "-m", "not e2e"]
+addopts = ["--ds=nutrisho.settings.test", "--fail-on-template-vars", "-m", "not e2e"]
 markers = ["e2e: drives the app in Chromium through pytest-playwright (`make e2e`)"]
 pythonpath = ["src"]
 testpaths = ["tests"]

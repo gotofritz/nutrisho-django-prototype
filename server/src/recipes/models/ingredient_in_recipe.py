@@ -26,6 +26,8 @@ class IngredientInRecipe(models.Model):
     ingredient_group = models.ForeignKey(
         IngredientGroup, on_delete=models.CASCADE, related_name="items"
     )
+    # Django adds this; declared because ty cannot see it without Django stubs
+    ingredient_group_id: int
     index_in_sequence = models.SmallIntegerField(
         "Where to show this ingredient, for a given group?"
     )

@@ -14,7 +14,7 @@ from recipes.services.name_resolution import find_tag, resolve_tag
 
 
 def _tag_names(recipe: Recipe) -> list[str]:
-    return sorted(recipe.tags.values_list("tag", flat=True))  # ty: ignore[unresolved-attribute]  # reverse M2M
+    return sorted(recipe.tags.values_list("tag", flat=True))  # ty: ignore[missing-attribute]  # reverse M2M
 
 
 # --- Model -------------------------------------------------------------------
@@ -90,7 +90,7 @@ def test_new_recipe_gets_its_tags(user):
     form.instance.owner = user
     recipe = form.save()
     assert _tag_names(recipe) == ["Vegan", "quick"]
-    assert set(recipe.tags.values_list("owner", flat=True)) == {user.pk}  # ty: ignore[unresolved-attribute]  # reverse M2M
+    assert set(recipe.tags.values_list("owner", flat=True)) == {user.pk}  # ty: ignore[missing-attribute]  # reverse M2M
 
 
 @pytest.mark.django_db

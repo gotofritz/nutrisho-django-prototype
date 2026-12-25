@@ -1,7 +1,7 @@
 name: Extension
 
 # The recipe clipper under extension/ (#162). Its checks run for changes to
-# extension/, this workflow and the script that gates it, the Makefile, the
+# extension/, this workflow and the script that gates it, the root Makefile and mk/, the
 # git hooks, the server's API examples, which the extension's tests read, and
 # the site's stylesheet, fonts and plate, which the clipper copies (M12).
 # The `changes` job decides, rather than a path filter here, so the workflow
@@ -38,7 +38,7 @@ jobs:
         id: diff
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: bash .github/scripts/touches.sh extension '^(extension/|\.github/workflows/extension\.yml$|\.github/scripts/|Makefile$|\.pre-commit-config\.yaml$|server/tests/api_examples/|server/src/recipes/static/(css/style\.css$|fonts/|img/plate-lineout\.webp$))' >> "$GITHUB_OUTPUT"
+        run: bash .github/scripts/touches.sh extension '^(extension/|\.github/workflows/extension\.yml$|\.github/scripts/|Makefile$|mk/|\.pre-commit-config\.yaml$|server/tests/api_examples/|server/src/recipes/static/(css/style\.css$|fonts/|img/plate-lineout\.webp$))' >> "$GITHUB_OUTPUT"
 
   ext-qa:
     needs: changes
@@ -62,15 +62,15 @@ jobs:
           cache-dependency-path: extension/pnpm-lock.yaml
 
       - name: Install dependencies
-        run: make ext-install
+        run: make -C extension setup
 
       - name: Run QA
-        run: make ext-qa
+        run: make -C extension qa
 
       # The release job below takes these, so it runs no project code itself.
       - name: Zip for a release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: make ext-zip
+        run: make -C extension zip
 
       - name: Keep the zips
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -85,7 +85,7 @@ jobs:
   # Runs no project code: when a push to main carries an extension version
   # that has no release yet, it tags that commit ext-v<version>, publishes
   # the version's extension/CHANGELOG.md section as the notes, and attaches
-  # the zips the checks built. `make ext-release` starts the PR. Not marked
+  # the zips the checks built. `make -C extension release` starts the PR. Not marked
   # latest, so the server's releases stay the repository's latest (M15).
   ext-release:
     needs: ext-qa

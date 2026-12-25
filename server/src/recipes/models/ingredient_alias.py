@@ -20,6 +20,8 @@ class IngredientAlias(models.Model):
     id = models.AutoField(primary_key=True)
     alias_name = models.CharField(max_length=INGREDIENT_NAME_MAX_LENGTH)
     canonical = models.ForeignKey(Ingredient, on_delete=models.CASCADE, related_name="aliases")
+    # Django adds this; declared because ty cannot see it without Django stubs
+    canonical_id: int
     objects = models.Manager()
 
     class Meta:

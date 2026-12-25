@@ -238,5 +238,5 @@ def test_ingredient_form_commit_false_new_ingredient_resolved_via_helper(user):
     assert not Ingredient.objects.filter(ingredient_name="brand-new-spice").exists()
     form.resolve_names(iir)
     assert iir.ingredient is not None
-    assert iir.ingredient.ingredient_name == "brand-new-spice"  # ty: ignore[unresolved-attribute]
+    assert iir.ingredient.ingredient_name == "brand-new-spice"  # ty: ignore[missing-attribute]
     assert Ingredient.objects.filter(ingredient_name="brand-new-spice").exists()

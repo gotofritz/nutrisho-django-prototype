@@ -74,7 +74,7 @@ class Journal:
 
     def updated(self, row: Model, *, fields: list[str]) -> None:
         """Note `fields` of `row` as they are now, about to be changed and saved."""
-        meta = row._meta  # ty: ignore[unresolved-attribute]  # no Django stubs
+        meta = row._meta  # ty: ignore[missing-attribute]  # no Django stubs
         old = {name: getattr(row, meta.get_field(name).attname) for name in fields}
         self.events.append(
             {"op": "updated", "model": _label(type(row)), "pk": row.pk} | {"fields": old}
@@ -82,7 +82,7 @@ class Journal:
 
 
 def _label(model: type[Model]) -> str:
-    return model._meta.label_lower  # ty: ignore[unresolved-attribute]  # no Django stubs
+    return model._meta.label_lower  # ty: ignore[missing-attribute]  # no Django stubs
 
 
 @contextmanager

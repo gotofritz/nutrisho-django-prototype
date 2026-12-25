@@ -4,7 +4,7 @@ import { defineConfig } from "wxt";
 
 import { manifestExtras } from "./src/manifest/manifest";
 
-// A profile kept between runs of `make ext-dev`, so the settings, the API key
+// A profile kept between runs of `make dev`, so the settings, the API key
 // and the host permission granted to the clipper survive a restart (from
 // anklipper).
 const FIREFOX_PROFILE = resolve(".wxt/firefox-data");

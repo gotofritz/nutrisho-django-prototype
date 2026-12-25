@@ -10,7 +10,7 @@
 ## Project Rules
 
 - Use `gh` for all GitHub operations
-- Use `make` for workflow discovery (`make help` lists every target); tasks live in `Makefile`
+- Use `make` for workflow discovery (`make help` lists every target, `make -C server help` and `make -C extension help` each part's)
 - Run commands from project root
 
 ## Repository Layout
@@ -24,19 +24,21 @@ Two parts, released and checked separately (#145):
   TypeScript project with its own `package.json`, `pnpm-lock.yaml` and
   `README.md`. Don't add extension code outside it; see [Extension](#extension)
 
-The top-level `Makefile` serves both. Server targets keep their plain names
-(`make qa`, `make test`) and run inside `server/`, so a path in `ARGS` is
-relative to `server/` (`make test` also accepts `server/tests/...`). Run any
-other uv command in `server/`, or as `uv run --directory server <cmd>`.
-Extension targets are prefixed `ext-` and run inside `extension/`; `make qa`
-never needs Node.
+Each part has its own `Makefile`, with the same target names (`qa`, `test`,
+`lint`…): from the root, `make -C server <target>` or `make -C extension
+<target>`, with paths in `ARGS` relative to that part. The small root `Makefile`
+only runs the everyday targets in both, so its `qa` needs Node; the server's
+never does. Run any other uv command in `server/`, or as
+`uv run --directory server <cmd>`. `mk/common.mk` and `server/mk/python.mk` are
+shared with other repositories and managed by frip: what only this one needs
+goes in a `Makefile`.
 
 Workflows are per part. Each always runs and reports, and its `changes` job
 (`.github/scripts/touches.sh`) skips the checks a change does not concern: the
-server's skip changes under `extension/` alone. Never put a path filter on a
+server's skip changes under `extension/` alone, but for its `Makefile`. Never put a path filter on a
 workflow's triggers: a skipped workflow never reports, and a required check
 would wait for it for ever. Release tags are `server-v<version>` and
-`ext-v<version>`. Repo-wide files (`.github/`, `.claude/`, `AGENTS.md`,
+`ext-v<version>`. Repo-wide files (`.github/`, `.claude/`, `mk/`, `AGENTS.md`,
 `.pre-commit-config.yaml`, `docs/`) stay at the root, and so does
 `terraform/github/`, the repository's settings on GitHub: change a setting
 there, not on GitHub.
@@ -59,7 +61,7 @@ Multi-user Django recipe manager, prototype quality. One app, `recipes`, under
 REST API apart from two token-authenticated JSON endpoints for the recipe
 clipper (`views/api.py`: save recipes, load the lists); plain CSS with no build step; SQLite in WAL mode
 with IMMEDIATE transactions, and no other database. Auth is Django's `User`; the owner
-superuser comes from `make bootstrap`, never from credentials in the repo. The
+superuser comes from `make -C server bootstrap`, never from credentials in the repo. The
 debug toolbar is a dev-group package, mounted only when installed.
 
 ### Boundaries
@@ -175,14 +177,14 @@ Any PR that adds or changes a migration must regenerate it against a freshly
 migrated database and commit the result:
 
 ```bash
-make schema    # migrate, then backup_db --schema-only
+make -C server schema    # migrate, then backup_db --schema-only
 ```
 
-`make qa` runs `make check-migrations`, which fails when a model change has no
+`make -C server qa` runs `make -C server check-migrations`, which fails when a model change has no
 migration or `server/docs/schema.sql` differs from a freshly migrated scratch database.
 
 `manage.py` defaults to production settings, so run any other management
-command through `make manage ARGS="<command>"`, which uses the dev settings.
+command through `make -C server manage ARGS="<command>"`, which uses the dev settings.
 
 ## Workflow
 
@@ -196,10 +198,10 @@ Required flow:
 2. Confirm correct failure
 3. Implement minimal fix
 4. Refactor with tests green
-5. Run `make qa` before PR
+5. Run `make -C server qa` before PR
 
-`make test ARGS="<path or -k expr>"` is the fast loop: plain pytest, no
-coverage. `make qa` runs the whole suite through `make test-cov`, which fails
+`make -C server test ARGS="<path or -k expr>"` is the fast loop: plain pytest, no
+coverage. `make -C server qa` runs the whole suite through `make -C server test-cov`, which fails
 under 95% coverage, so never use it on a subset.
 
 ## Decision Order
@@ -257,11 +259,11 @@ If an open PR exists that covers the same area, commit directly to its branch in
 ## Releases
 
 The server's version in `server/pyproject.toml` is its only one. Never edit it
-by hand: cut a release with `make release`, which runs `cz bump` in `server/` on
+by hand: cut a release with `make -C server release`, which runs `cz bump` in `server/` on
 a new branch and commits the version and `server/CHANGELOG.md` section for a PR.
 CI tags `server-v<version>` and publishes the GitHub release when that PR
 merges. The extension releases the same way on its own `ext-v<version>` tags,
-from `make ext-release`, with the version in `extension/package.json` and
+from `make -C extension release`, with the version in `extension/package.json` and
 `extension/CHANGELOG.md`. Each counts only its own commits: those scoped `ext`
 are the extension's (`extension/.cz.toml`), the rest the server's. See
 `docs/developer-guide.md#releases`.
@@ -356,8 +358,8 @@ Use what Django already provides before adding a dependency:
 - Use either function-based or class-based tests, never both
 - Shared fixtures/mocks in `conftest.py`
 - Browser smoke tests live in `tests/recipes/e2e/` (`pytest-playwright`),
-  marked so that plain pytest and `make qa` skip them; run them with
-  `make e2e` when changing `app.js`, htmx attributes or a template's flow
+  marked so that plain pytest and `make -C server qa` skip them; run them with
+  `make -C server e2e` when changing `app.js`, htmx attributes or a template's flow
 
 ## Extension
 
@@ -367,11 +369,11 @@ is the reference for patterns, since the extension starts as a cut-down copy.
 
 - **Stack**: WXT, Svelte 5, strict TypeScript, Vitest and pnpm, pinned in
   `package.json`, `pnpm-lock.yaml` and `.nvmrc`. Install with
-  `make ext-install`, which refuses a stale lockfile.
-- **Checks**: `make ext-qa` runs Prettier, ESLint, `svelte-check` and `tsc`,
+  `make -C extension setup`, which refuses a stale lockfile.
+- **Checks**: `make -C extension qa` runs Prettier, ESLint, `svelte-check` and `tsc`,
   Vitest, a Firefox and a Chrome build, and AMO's own linter on the Firefox
-  build, as a self-hosted add-on. `make ext-test ARGS="<path>"` is
-  the fast loop. Pre-commit runs `make ext-qa` on any commit that touches
+  build, as a self-hosted add-on. `make -C extension test ARGS="<path>"` is
+  the fast loop. Pre-commit runs `make -C extension qa` on any commit that touches
   `extension/`, and CI runs it in `.github/workflows/extension.yml`.
 - **Boundaries**: ports and adapters. The draft and its rules are pure
   TypeScript under `src/core/`, `src/manifest/`, `src/messaging/` and
@@ -404,9 +406,9 @@ is the reference for patterns, since the extension starts as a cut-down copy.
   lineout plate (`src/styles/tokens.css`, `public/`), kept identical by
   `tests/look/site-copies.test.ts`: change the site's first, then copy.
   `src/styles/clipper.css` styles elements; components add layout only.
-  `make ext-preview` shows each state.
+  `make -C extension preview` shows each state.
 - **Manual pass**: from M6, an extension PR is done only after a pass by hand
-  in a real Firefox (`make ext-dev`).
+  in a real Firefox (`make -C extension dev`).
 
 ## Environment
 

@@ -65,6 +65,8 @@ class Recipe(models.Model):
         help_text="A book and page, or a web address.",
     )
     cuisine = models.ForeignKey(Cuisine, on_delete=models.SET_NULL, null=True, blank=True)
+    # Django adds this; declared because ty cannot see it without Django stubs
+    cuisine_id: int | None
     servings = models.PositiveSmallIntegerField(default=1, validators=[MinValueValidator(1)])
     created_date = models.DateTimeField("date created", auto_now_add=True)
     plain_name = models.CharField(

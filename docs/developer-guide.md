@@ -9,12 +9,17 @@ The repository holds two parts (#145):
   WXT, Svelte and TypeScript project with its own `package.json` and lockfile.
   [Its README](../extension/README.md) says how to run it.
 
-One top-level `Makefile` drives both, and you run it from the repository root.
-The server targets keep their plain names (`make qa`, `make test`) and run
-inside `server/`, so a path in `ARGS` is relative to `server/`
-(`make test` also accepts `server/tests/...`). Run any other uv command in
-`server/`, or as `uv run --directory server ...`. Extension targets take an
-`ext-` prefix and run inside `extension/`.
+Each part has its own `Makefile`, with the same names for the same tasks. The
+commands in this guide run from the repository root as `make -C server <target>`
+and `make -C extension <target>`; inside `server/` or `extension/`, plain
+`make <target>` does the same. A path in `ARGS` is relative to the part. Run any
+other uv command in `server/`, or as `uv run --directory server ...`.
+
+The root `Makefile` runs the everyday targets (`setup`, `lint`, `lint-fix`,
+`fmt`, `typecheck`, `test`, `qa`) in both parts, so they need Node and pnpm.
+
+`mk/common.mk` and `server/mk/python.mk` hold the targets shared with other
+repositories, kept in step by [frip](https://github.com/gotofritz/fripouille).
 
 ## Prerequisites
 
@@ -31,9 +36,11 @@ inside `server/`, so a path in `ARGS` is relative to `server/`
 cp server/.env.example server/.env
 # Set SECRET_KEY to a long random string in server/.env
 
-uv sync --directory server
-uv run --project server pre-commit install   # git hooks: commit message format, and make qa on Python changes
-make bootstrap
+make setup      # both parts and the git hooks; needs Node and pnpm
+# Or, for the server alone:
+make -C server setup
+uv run --project server pre-commit install   # git hooks: commit message format, and make -C server qa on Python changes
+make -C server bootstrap
 ```
 
 A checkout from before the split keeps `.env`, `db.sqlite3` (with any
@@ -44,14 +51,14 @@ The hooks are what check each commit message against Conventional Commits
 before it reaches CI; CI checks the PR title, which becomes the squash-merge
 subject on `main`.
 
-`make bootstrap` applies migrations and creates the owner: one superuser
+`make -C server bootstrap` applies migrations and creates the owner: one superuser
 (the only account that can log in, including at `/admin/`). It reads
 `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL` and
 `DJANGO_SUPERUSER_PASSWORD` from the environment or `server/.env`, and prompts for any
 that are blank. There are no defaults. The password must pass Django's password
 validators, so a short or guessable one is refused. If the username already
 exists it does nothing, so it is safe to re-run; it never changes an existing
-password. To change one, run `make manage ARGS="changepassword <username>"`.
+password. To change one, run `make -C server manage ARGS="changepassword <username>"`.
 
 On a server, prefer the prompt or a one-off environment variable over writing
 the password into `.env`, and pass `--noinput` to the command
@@ -61,8 +68,8 @@ prompting when a variable is missing.
 ## Running the app
 
 ```bash
-make dev               # port 8987
-make dev PORT=9000     # custom port
+make -C server dev               # port 8987
+make -C server dev PORT=9000     # custom port
 ```
 
 Opens at <http://127.0.0.1:8987/recipes/>.
@@ -70,7 +77,7 @@ Opens at <http://127.0.0.1:8987/recipes/>.
 ## The database
 
 `server/db.sqlite3` is the only copy of the data. A fresh checkout starts empty:
-`make bootstrap` (see *First-time setup*) creates the tables and the owner.
+`make -C server bootstrap` (see *First-time setup*) creates the tables and the owner.
 
 ### Demo data
 
@@ -78,15 +85,15 @@ To try the ingredient clean-up tool or review a UI change without typing
 recipes in by hand:
 
 ```bash
-make seed                            # four sample recipes for the user 'demo'
-make seed ARGS="--username <name>"   # the same recipes in an existing account
-make seed ARGS="--reset"             # delete the demo recipes and seed them again
+make -C server seed                            # four sample recipes for the user 'demo'
+make -C server seed ARGS="--username <name>"   # the same recipes in an existing account
+make -C server seed ARGS="--reset"             # delete the demo recipes and seed them again
 ```
 
-`make seed` applies migrations, then runs the `seed_demo` command. If the user
+`make -C server seed` applies migrations, then runs the `seed_demo` command. If the user
 does not exist it is created as staff (so the ingredient and cuisine tools
 open) with a random password, printed once; change it with
-`make manage ARGS="changepassword demo"`. An existing account is used as it
+`make -C server manage ARGS="changepassword demo"`. An existing account is used as it
 is: its password and staff flag are not touched.
 
 The recipes cover the cases that are tedious to build: singular/plural
@@ -126,7 +133,7 @@ Rules that follow from WAL:
 - Never delete `db.sqlite3-wal` or `db.sqlite3-shm` while the database is in
   use, and never move `db.sqlite3` without them: committed changes may still
   be in the `-wal` file.
-- Do not back up by copying `db.sqlite3` alone. `make backup` reads
+- Do not back up by copying `db.sqlite3` alone. `make -C server backup` reads
   through SQLite, sees everything, and dumps one consistent snapshot even
   while the app is saving. For a file copy, use
   `sqlite3 db.sqlite3 ".backup copy.sqlite3"`, or stop the app first.
@@ -139,7 +146,7 @@ Rules that follow from WAL:
 Nothing in the data changes: WAL is a different way of writing the same file,
 and the first connection after deploying converts it in place. Once:
 
-1. Stop the app and take a backup (`make backup`, plus
+1. Stop the app and take a backup (`make -C server backup`, plus
    `cp db.sqlite3 db.sqlite3.pre-wal` — safe while stopped).
 2. Deploy and start the app. Check the mode:
    `sqlite3 db.sqlite3 "PRAGMA journal_mode;"` prints `wal`.
@@ -152,21 +159,21 @@ which folds the `-wal` file back into `db.sqlite3` and removes it.
 To delete recipes by ID, the UUID in the recipe's address:
 
 ```bash
-make manage ARGS="delete_recipe --id 019a1f05-bfc7-7525-ab12-7cb6b341f8b6"
-make manage ARGS="delete_recipe --id <uuid> <uuid> <uuid>"
+make -C server manage ARGS="delete_recipe --id 019a1f05-bfc7-7525-ab12-7cb6b341f8b6"
+make -C server manage ARGS="delete_recipe --id <uuid> <uuid> <uuid>"
 ```
 
 ## Backing up
 
 ```bash
-make backup    # schema + full dump
-make schema    # migrate, then schema only
+make -C server backup    # schema + full dump
+make -C server schema    # migrate, then schema only
 ```
 
 `backup_db` writes two files:
 
 - `server/docs/schema.sql` — `CREATE` statements only, sorted so the file changes only
-  when the schema does. **Committed.** Regenerate it with `make schema` in any PR
+  when the schema does. **Committed.** Regenerate it with `make -C server schema` in any PR
   that adds a migration (see [AGENTS.md](../AGENTS.md)).
 - `server/docs/dump-<timestamp>.sql` — schema and every row. **Git-ignored**
   (`server/docs/dump-*`), since it holds the data. Restore into an empty database
@@ -175,7 +182,7 @@ make schema    # migrate, then schema only
 
 `--schema PATH` and `--dump PATH` override either location. SQLite only.
 
-`make check-migrations` (part of `make qa`) keeps both honest: it migrates a
+`make -C server check-migrations` (part of `make -C server qa`) keeps both honest: it migrates a
 throwaway SQLite database, fails if `makemigrations --check` finds a model
 change with no migration, then writes that database's schema to a temp file and
 diffs it against `server/docs/schema.sql`. It never touches `db.sqlite3`.
@@ -207,22 +214,22 @@ healthchecks.io ping with the backup job (#44).
 ## Quality checks
 
 ```bash
-make qa                      # lint + typecheck + migrations + tests with coverage
-make lint                    # ruff only
-make typecheck               # ty only
-make check-migrations        # no missing migration, server/docs/schema.sql up to date
-make test                    # pytest, no coverage: the fast TDD loop
-make test ARGS="tests/test_healthz.py -k healthz"  # a path or other arguments go to pytest
-make test-cov                # pytest with line and branch coverage (≥95% required)
-make coverage                # open the HTML report from the last make test-cov
-make audit                   # known vulnerabilities in server/uv.lock
-make e2e                     # browser smoke tests in Chromium
+make -C server qa                      # lint + typecheck + migrations + tests with coverage
+make -C server lint                    # ruff only
+make -C server typecheck               # ty only
+make -C server check-migrations        # no missing migration, server/docs/schema.sql up to date
+make -C server test                    # pytest, no coverage: the fast TDD loop
+make -C server test ARGS="tests/test_healthz.py -k healthz"  # a path or other arguments go to pytest
+make -C server test-cov                # pytest with line and branch coverage (≥95% required)
+make -C server coverage-html           # open the HTML report from the last test-cov
+make -C server audit                   # known vulnerabilities in server/uv.lock
+make -C server e2e                     # browser smoke tests in Chromium
 ```
 
-`make test` prints one line of dots and the short tracebacks of any failures,
+`make -C server test` prints one line of dots and the short tracebacks of any failures,
 so it suits a single file or test; add `ARGS="-v"` for test names. The 95% gate
-lives in `make test-cov`, because a subset of the suite never reaches it.
-`make qa` needs no network. There is no build step for the front end: the
+lives in `make -C server test-cov`, because a subset of the suite never reaches it.
+`make -C server qa` needs no network. There is no build step for the front end: the
 stylesheets and `app.js` are served as written.
 
 Tests run with `--fail-on-template-vars`, so a template that uses an undefined
@@ -230,27 +237,27 @@ variable fails the test instead of rendering an empty string. Every directory
 under `server/src/` is a package (`server/tests/test_project_config.py` checks it), so
 coverage reports every module, tested or not.
 
-`make e2e` runs the browser smoke tests in `server/tests/recipes/e2e/`, which drive
+`make -C server e2e` runs the browser smoke tests in `server/tests/recipes/e2e/`, which drive
 the app in Chromium (see [Browser tests](../server/docs/features/browser-code-and-csp.md#browser-tests-63)).
 They need a browser, installed once with `uv run --directory server playwright install chromium`,
-so plain pytest, `make test` and `make qa` skip them. Add `ARGS="--headed"` to
+so plain pytest, `make -C server test` and `make -C server qa` skip them. Add `ARGS="--headed"` to
 watch them, or `ARGS="--tracing retain-on-failure"` for a trace of a failure.
 
 The extension has its own checks, which need Node and pnpm:
 
 ```bash
-make ext-install             # dependencies from extension/pnpm-lock.yaml
-make ext-qa                  # Prettier, ESLint, svelte-check and tsc, Vitest, Firefox and Chrome builds
-make ext-test                # Vitest alone; ARGS="src/sidebar" narrows it
+make -C extension setup               # dependencies from extension/pnpm-lock.yaml
+make -C extension qa                  # Prettier, ESLint, svelte-check and tsc, Vitest, Firefox and Chrome builds
+make -C extension test                # Vitest alone; ARGS="src/sidebar" narrows it
 ```
 
-The other `ext-` targets install first when the dependencies are missing or
+The other targets install first when the dependencies are missing or
 older than the lockfile.
 
-The pre-commit hooks run `make ext-qa` on a commit that touches
+The pre-commit hooks run `make -C extension qa` on a commit that touches
 `extension/`, so commit there only with Node and pnpm installed.
 
-`make audit` needs the network, so it is not part of `make qa`. It runs
+`make -C server audit` needs the network, so it is not part of `make -C server qa`. It runs
 `pip-audit` over `uv export --all-groups` and fails on any advisory. CI runs it in
 the `Server audit` workflow on every PR, on pushes to `main`, and every Monday, so a
 new advisory against an unchanged lockfile still shows up.
@@ -259,12 +266,12 @@ new advisory against an unchanged lockfile still shows up.
 
 Each part has its own workflows, and a change to one part does not run the
 other's checks. The server workflows (`server.yml` and `server-audit.yml`)
-skip a change that touches only `extension/`; anything else, workflows and
+skip a change that touches only `extension/`, but for its `Makefile`; anything else, workflows and
 docs included, runs them, because the server's tests check those files. The
 `Extension` workflow (`extension.yml`) runs for `extension/`, its own file,
-`.github/scripts/`, the `Makefile`, `.pre-commit-config.yaml` and
+`.github/scripts/`, the root `Makefile`, `mk/`, `.pre-commit-config.yaml` and
 `server/tests/api_examples/`, which the extension's tests read. It installs
-with `make ext-install` and runs `make ext-qa`.
+with `make -C extension setup` and runs `make -C extension qa`.
 
 The skipping happens inside each workflow, not in its triggers. A first
 `changes` job runs `.github/scripts/touches.sh` over the files the PR or push
@@ -276,11 +283,11 @@ run, a new branch) runs everything.
 
 The `Server` workflow (`.github/workflows/server.yml`) installs from the lockfile
 (`uv sync --locked` in `server/`), so a `uv.lock` that is out of date with
-`pyproject.toml` fails the build, then runs `make qa`. On `main` it also runs `make coverage-badge`,
+`pyproject.toml` fails the build, then runs `make -C server qa`. On `main` it also runs `make -C server coverage-badge`,
 which writes the coverage total as a shields.io endpoint JSON, and a separate
 `badge` job publishes that file to the `badges` branch for the README badge,
 and a `release` job publishes a new version (see [Releases](#releases)).
-An `e2e` job installs Chromium and runs `make e2e` beside `qa`, uploading a
+An `e2e` job installs Chromium and runs `make -C server e2e` beside `qa`, uploading a
 screenshot of any failed browser test.
 
 The `PR title` workflow (`.github/workflows/pr-title.yml`) runs `cz check` on
@@ -327,7 +334,7 @@ bumps the minor version too (`major_version_zero`).
 
 `main` only takes squash-merged PRs, so a release is a PR:
 
-1. `make release` on a clean checkout. It fetches `main` and its tags, makes
+1. `make -C server release` on a clean checkout. It fetches `main` and its tags, makes
    a `chore-release-server-v<next>` branch off `origin/main`, runs
    `cz bump --version-files-only` in `server/`, which writes the new version to
    `pyproject.toml` and `uv.lock` and adds its section to `CHANGELOG.md`, and
@@ -350,12 +357,12 @@ are in `extension/CHANGELOG.md`. Both are written by `cz bump`, run in
 `extension/` with the server's commitizen, which counts only commits scoped
 `ext` since the last `ext-v*` tag.
 
-1. `make ext-release` on a clean checkout makes a `chore-release-ext-v<next>`
-   branch off `origin/main`, the same way `make release` does, and commits it
+1. `make -C extension release` on a clean checkout makes a `chore-release-ext-v<next>`
+   branch off `origin/main`, the same way `make -C server release` does, and commits it
    as `chore(release): ext-v<next>`.
 2. Read the new section, push the branch and open a PR with that title.
 3. When it merges, the extension workflow's `ext-qa` job zips the build on
-   `main` (`make ext-zip`: Firefox, Chrome and the sources AMO asks for), and
+   `main` (`make -C extension zip`: Firefox, Chrome and the sources AMO asks for), and
    its `ext-release` job, which runs only `gh`, tags the merge commit
    `ext-v<next>` and publishes the zips with the section as the notes. The
    release isn't marked latest, so the server's stays the repository's
@@ -395,8 +402,8 @@ major bump gets its own PR. Review them like any other PR: CI must be green,
 and a `uv.lock` change that touches Django follows the
 [version policy](#django-version-policy) below.
 
-`make` on its own, or `make help`, lists every target with a one-line
-description. A target appears there when its rule line in the `Makefile` ends
+`make` on its own, or `make help`, lists every target of the folder it runs in,
+with a one-line description. A target appears there when its rule line in a `Makefile` ends
 in a `## description` comment, so add one to every new target.
 
 ## Management commands
@@ -406,8 +413,8 @@ turn `DEBUG` off, so on a development machine run management commands through
 make, which uses the dev settings:
 
 ```bash
-make manage ARGS="check"
-make manage ARGS="changepassword <username>"
+make -C server manage ARGS="check"
+make -C server manage ARGS="changepassword <username>"
 ```
 
 Calling `uv run python manage.py …` directly is for the server, where the
@@ -431,7 +438,7 @@ colours are described in [the design note](../server/docs/features/design.md).
 | Lint | ruff |
 | Types | ty |
 | Tests | pytest + pytest-django |
-| Tasks | GNU Make (`Makefile`) |
+| Tasks | GNU Make (`server/Makefile`) |
 | CSS | Plain CSS, no build step |
 | HTMX | django-htmx |
 
@@ -451,17 +458,20 @@ Before an upgrade, run the suite with deprecations turned into errors so
 anything the new release removes shows up first:
 
 ```bash
-DJANGO_SETTINGS_MODULE=nutrisho.settings.test uv run pytest -W error::DeprecationWarning -W error::PendingDeprecationWarning
+uv run pytest -W error::DeprecationWarning -W error::PendingDeprecationWarning
 ```
 
 Then bump the pin, refresh the lock with
-`uv lock --upgrade-package django`, and run `make qa`.
+`uv lock --upgrade-package django`, and run `make -C server qa`.
 
 ## Project layout
 
 ```
-Makefile               # tasks for both parts
+Makefile               # runs the everyday tasks in both parts
+mk/common.mk           # tasks shared with other repositories
 server/                # the Django app, its own uv project
+  Makefile             # the server's tasks
+  mk/python.mk         # tasks shared with other Python repositories
   pyproject.toml
   uv.lock
   CHANGELOG.md
@@ -502,7 +512,7 @@ It also turns on caveman mode (terse replies, a status-line badge) for every
 session, re-injecting its rules after each compaction. The hooks need `jq`
 and keep their state in `~/.claude/.caveman-active`; "stop caveman" or
 `/caveman off` turns it off for a session. `make test-hooks` runs the
-hooks' regression tests; it is not part of `make qa`. Put personal overrides in the
+hooks' regression tests; it is not part of `make -C server qa`. Put personal overrides in the
 git-ignored `.claude/settings.local.json`.
 
 ## Architecture notes
@@ -520,4 +530,4 @@ TDD: red → green → refactor. See [AGENTS.md](../AGENTS.md) for the full requ
 Branch names, commit messages and PR titles follow
 [AGENTS.md](../AGENTS.md#branches): branches are `[<issue>-]<type>-<slug>`
 (`24-feature-pluralise`), commits and PR titles are Conventional Commits.
-Run `make qa` before opening a PR, and `make ext-qa` too when it touches `extension/`.
+Run `make -C server qa` before opening a PR, and `make -C extension qa` too when it touches `extension/`.

@@ -55,7 +55,7 @@ repos:
         stages: [commit-msg]
       - id: qa
         name: qa
-        entry: env UV_FROZEN=1 make qa
+        entry: env UV_FROZEN=1 make -C server qa
         require_serial: true
         language: system
         pass_filenames: false
@@ -64,7 +64,7 @@ repos:
       # or the site's look, which the clipper copies (M12).
       - id: ext-qa
         name: ext-qa
-        entry: make ext-qa
+        entry: make -C extension qa
         require_serial: true
         language: system
         pass_filenames: false

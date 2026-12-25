@@ -26,7 +26,7 @@ from recipes.models import IngredientGroup, IngredientInRecipe, Recipe
 from recipes.services.name_resolution import resolve_ingredient, resolve_unit
 from recipes.utils.sequencing import insert_at_index, move_in_sequence, remove_and_compact
 
-_GROUP_NAME_MAX_LENGTH = IngredientGroup._meta.get_field("group_name").max_length  # ty: ignore[unresolved-attribute]  # no Django stubs
+_GROUP_NAME_MAX_LENGTH = IngredientGroup._meta.get_field("group_name").max_length  # ty: ignore[missing-attribute]  # no Django stubs
 
 
 # Every row field the inline editor writes; never its group or position.
@@ -387,7 +387,7 @@ def _merge_into(
 
     # Page order before the move: group position first, then row position.
     keyed = [
-        (r.ingredient_group.index_in_sequence, r.index_in_sequence, r)  # ty: ignore[unresolved-attribute]  # FK descriptor
+        (r.ingredient_group.index_in_sequence, r.index_in_sequence, r)  # ty: ignore[missing-attribute]  # FK descriptor
         for r in moving
     ]
     keyed.extend((target.index_in_sequence, r.index_in_sequence, r) for r in staying)

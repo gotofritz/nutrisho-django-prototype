@@ -220,5 +220,5 @@ def test_form_commit_false_resolves_both_names(user, make_ingredient):
     iir = form.save(commit=False)
     assert not Ingredient.objects.filter(ingredient_name="brand-new-cheese").exists()
     form.resolve_names(iir)
-    assert iir.ingredient.ingredient_name == "brand-new-cheese"  # ty: ignore[unresolved-attribute]
-    assert iir.substitute.ingredient_name == "another-cheese"  # ty: ignore[unresolved-attribute]
+    assert iir.ingredient.ingredient_name == "brand-new-cheese"  # ty: ignore[missing-attribute]
+    assert iir.substitute.ingredient_name == "another-cheese"  # ty: ignore[missing-attribute]

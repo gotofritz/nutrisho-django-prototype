@@ -1,7 +1,7 @@
 # The clipper's releases, tagged ext-v<version> (plan 012, M15). Only commits
 # scoped `ext` count: the server's config leaves them out in turn, so neither
 # part's changelog or version moves for the other's commits. Run through
-# `make ext-release`, which borrows the server's commitizen.
+# `make release`, which borrows the server's commitizen.
 [tool.commitizen]
 changelog_incremental = true
 ignored_tag_formats = ["server-v*", "v*"]

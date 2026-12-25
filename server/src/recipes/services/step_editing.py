@@ -109,7 +109,7 @@ def split_step(*, recipe: Recipe, step: Step, text: str, at: int) -> Step:
         )
         position = next((i for i, row in enumerate(rows) if row.pk == step.pk), None)
         if position is None:
-            raise Step.DoesNotExist  # ty: ignore[unresolved-attribute]  # no Django stubs
+            raise Step.DoesNotExist  # ty: ignore[missing-attribute]  # no Django stubs
         step.step_text = head  # ty: ignore[invalid-assignment]  # TextField descriptor
         step.save(update_fields=["step_title", "step_text"])
         new = Step(recipe=recipe, step_text=tail)

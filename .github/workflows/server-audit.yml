@@ -53,4 +53,4 @@ jobs:
           version: "0.13.7"
 
       - name: Audit dependencies
-        run: make audit
+        run: make -C server audit

@@ -100,6 +100,9 @@ def test_hook_scripts_run_through_the_project_dir():
     "rule",
     [
         "Bash(make qa)",
+        "Bash(make -C server qa)",
+        "Bash(make -C server test *)",
+        "Bash(make -C server test-cov *)",
         "Bash(make test *)",
         "Bash(make test-cov)",
         "Bash(make test-cov *)",
@@ -109,9 +112,9 @@ def test_hook_scripts_run_through_the_project_dir():
         "Bash(git status *)",
         "Bash(git diff *)",
         "Bash(git log *)",
-        "Bash(make ext-qa)",
-        "Bash(make ext-test)",
-        "Bash(make ext-test *)",
+        "Bash(make -C extension qa)",
+        "Bash(make -C extension test)",
+        "Bash(make -C extension test *)",
     ],
 )
 def test_mandated_commands_are_allowed_without_a_prompt(rule: str):

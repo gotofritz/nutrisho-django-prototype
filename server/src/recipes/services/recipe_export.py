@@ -49,13 +49,13 @@ def _recipe(recipe: Recipe, *, paths: dict[int, str], used: dict[str, Ingredient
         "servings": recipe.servings,
         "source_instance": recipe.source_instance,
         "cuisine": paths.get(recipe.cuisine_id, "") if recipe.cuisine_id else "",
-        "tags": sorted((str(tag.tag) for tag in recipe.tags.all()), key=str.lower),  # ty: ignore[unresolved-attribute]  # reverse M2M
+        "tags": sorted((str(tag.tag) for tag in recipe.tags.all()), key=str.lower),  # ty: ignore[missing-attribute]  # reverse M2M
         "created_date": _when(recipe.created_date),  # ty: ignore[invalid-argument-type]  # no Django stubs
         "deleted_at": _when(recipe.deleted_at),  # ty: ignore[invalid-argument-type]  # no Django stubs
-        "steps": [_step(step) for step in recipe.steps.all()],  # ty: ignore[unresolved-attribute]  # reverse FK
+        "steps": [_step(step) for step in recipe.steps.all()],  # ty: ignore[missing-attribute]  # reverse FK
         "ingredient_groups": [
             _group(group, used=used)
-            for group in recipe.ingredient_groups.all()  # ty: ignore[unresolved-attribute]  # reverse FK
+            for group in recipe.ingredient_groups.all()  # ty: ignore[missing-attribute]  # reverse FK
         ],
     }
 
@@ -67,7 +67,7 @@ def _step(step: Step) -> dict:
 def _group(group: IngredientGroup, *, used: dict[str, Ingredient]) -> dict:
     return {
         "group_name": group.group_name,
-        "items": [_row(row, used=used) for row in group.items.all()],  # ty: ignore[unresolved-attribute]  # reverse FK
+        "items": [_row(row, used=used) for row in group.items.all()],  # ty: ignore[missing-attribute]  # reverse FK
     }
 
 
