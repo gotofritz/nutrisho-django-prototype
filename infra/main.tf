@@ -1,3 +1,28 @@
+# This repository's settings. ./modules/repository has the rules every repository
+# shares, and the default of each argument left out here.
+
+module "nutrisho" {
+  source = "./modules/repository"
+
+  name        = "nutrisho"
+  description = "quick and dirty throw-away prototpe"
+
+  has_wiki     = true
+  has_projects = true
+
+  # The checks a pull request waits for, by job name. Rename a job here too, or
+  # a pull request waits for a check that never reports.
+  required_checks = [
+    "qa",
+    "ext-qa",
+    "e2e",
+  ]
+
+  labels = local.nutrisho_labels
+}
+
+# To change a label, the workflow's GitHub token also needs "Issues: read and
+# write": the one frip asks for has Administration only.
 locals {
   # The labels as they are, Dependabot's among them.
   nutrisho_labels = {
@@ -22,23 +47,4 @@ locals {
     "redesign"         = { color = "ededed" }
     "wontfix"          = { color = "ffffff", description = "This will not be worked on" }
   }
-}
-
-# One block per repository. Another repository is another module block, and
-# an import block per resource it already has (imports.tf), the first time.
-
-module "nutrisho" {
-  source = "./modules/repository"
-
-  name        = "nutrisho-django-prototype"
-  description = "quick and dirty throw-away prototpe"
-  visibility  = "public"
-
-  has_wiki     = true
-  has_projects = true
-
-  # The checks a pull request into main waits for: .github/workflows/.
-  required_checks = ["qa", "ext-qa", "e2e"]
-
-  labels = local.nutrisho_labels
 }
