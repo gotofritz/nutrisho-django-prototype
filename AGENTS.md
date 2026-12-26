@@ -40,8 +40,9 @@ workflow's triggers: a skipped workflow never reports, and a required check
 would wait for it for ever. Release tags are `server-v<version>` and
 `ext-v<version>`. Repo-wide files (`.github/`, `.claude/`, `mk/`, `AGENTS.md`,
 `.pre-commit-config.yaml`, `docs/`) stay at the root, and so does
-`terraform/github/`, the repository's settings on GitHub: change a setting
-there, not on GitHub.
+`infra/`, the repository's settings on GitHub: change a setting there, not on
+GitHub. Only its `main.tf` and `imports.tf` are this repository's own; frip manages
+the rest, and `.github/workflows/terraform.yml`.
 
 ## Plans
 
