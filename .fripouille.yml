@@ -8,5 +8,6 @@ synced:
   .:
     make/common: {version: 1, path: mk/common.mk}
     github/settings: {version: 2, path: infra/modules/repository/main.tf}
+    github/pr-title: {version: 1, path: .github/workflows/pr-title.yml}
   server:
     make/python: {version: 1, path: server/mk/python.mk}

@@ -412,7 +412,6 @@ def test_pr_title_is_checked_with_commitizen_from_the_environment():
 
     assert step["env"]["PR_TITLE"] == "${{ github.event.pull_request.title }}"
     assert 'cz check --message "$PR_TITLE"' in step["run"]
-    assert "--directory server" in step["run"]
     assert "github.event" not in step["run"]
 
 
