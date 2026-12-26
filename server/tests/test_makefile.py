@@ -48,6 +48,7 @@ TASKS = {
         "typecheck",
     },
     "extension": {
+        "audit",
         "build",
         "dev",
         "fmt",

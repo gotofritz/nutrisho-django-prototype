@@ -23,8 +23,9 @@ dev: $(INSTALLED) ## Run in a fresh browser profile, reloading on change (BROWSE
 preview: $(INSTALLED) ## Show each state of the sidebar and settings in a plain page, without a browser extension
 	pnpm preview
 
-# Adds the build, and AMO's lint of the Firefox build, to the shared qa.
-qa: build
+# Adds the build, and AMO's lint of the Firefox build, to the shared qa. The shared
+# targets are named again so that make runs them first: it starts with this line.
+qa: lint typecheck test build
 	pnpm lint:amo
 
 # Releases the extension alone, tagged ext-v<version> (plan 012, M15), as
