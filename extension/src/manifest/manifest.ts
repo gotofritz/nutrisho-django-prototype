@@ -57,7 +57,7 @@ export const GECKO_MIN_VERSION = "140.0";
  * the `ext-updates` branch, naming the latest `.xpi` on its GitHub release.
  */
 export const UPDATE_URL =
-  "https://raw.githubusercontent.com/gotofritz/nutrisho-django-prototype/ext-updates/updates.json";
+  "https://raw.githubusercontent.com/gotofritz/nutrisho/ext-updates/updates.json";
 
 /**
  * The shortcut's name. The background listens for exactly this, so the two

@@ -106,7 +106,7 @@ describe("manifest identity", () => {
       manifestExtras("firefox").browser_specific_settings?.gecko.update_url,
     ).toBe(UPDATE_URL);
     expect(UPDATE_URL).toBe(
-      "https://raw.githubusercontent.com/gotofritz/nutrisho-django-prototype/ext-updates/updates.json",
+      "https://raw.githubusercontent.com/gotofritz/nutrisho/ext-updates/updates.json",
     );
   });
 
