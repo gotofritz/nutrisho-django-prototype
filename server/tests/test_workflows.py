@@ -146,13 +146,7 @@ def triggers(path: Path) -> dict[str, Any]:
     return yaml.safe_load(path.read_text())[True]
 
 
-SERVER_WORKFLOWS = [
-    ROOT / ".github/workflows/server.yml",
-    ROOT / ".github/workflows/server-audit.yml",
-]
-
-
-GATED_WORKFLOWS = [*SERVER_WORKFLOWS, EXTENSION_WORKFLOW]
+GATED_WORKFLOWS = [ROOT / ".github/workflows/server.yml", EXTENSION_WORKFLOW]
 
 
 @pytest.mark.parametrize("path", GATED_WORKFLOWS, ids=lambda path: path.name)
@@ -240,7 +234,6 @@ def decide(path: Path, changed: list[str], tmp_path: Path, *, base: str | None =
 
 SCRIPTS = ROOT / ".github" / "scripts"
 SERVER = ROOT / ".github/workflows/server.yml"
-AUDIT = ROOT / ".github/workflows/server-audit.yml"
 
 
 @pytest.mark.parametrize(
@@ -253,8 +246,6 @@ AUDIT = ROOT / ".github/workflows/server-audit.yml"
         (SERVER, ["server/src/recipes/models.py"], "true"),
         (SERVER, ["extension/src/clip.ts", "AGENTS.md"], "true"),
         (SERVER, [".github/workflows/extension.yml"], "true"),
-        (AUDIT, ["extension/src/clip.ts"], "false"),
-        (AUDIT, ["server/uv.lock"], "true"),
         (EXTENSION_WORKFLOW, ["server/src/recipes/models.py"], "false"),
         (EXTENSION_WORKFLOW, ["docs/plans/012-recipe-clipper.md"], "false"),
         (EXTENSION_WORKFLOW, ["extension/src/clip.ts"], "true"),
@@ -307,9 +298,10 @@ def test_the_changes_job_compares_with_the_base_of_the_pull_request_or_push(path
     )
 
 
-def test_the_audit_still_runs_weekly():
+@pytest.mark.parametrize("name", ["audit-javascript.yml", "audit-python.yml"])
+def test_the_audits_run_weekly(name: str):
     """A new advisory against an unchanged lockfile still turns the audit red."""
-    assert triggers(ROOT / ".github/workflows/server-audit.yml")["schedule"]
+    assert triggers(ROOT / ".github/workflows" / name)["schedule"]
 
 
 @pytest.mark.parametrize("job", ["qa", "e2e"])
