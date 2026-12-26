@@ -72,7 +72,20 @@ def test_actions_run_on_their_own_node_version(path: Path):
     assert "FORCE_JAVASCRIPT_ACTIONS_TO_NODE24" not in path.read_text()
 
 
-@workflow_files
+TERRAFORM_WORKFLOW = ROOT / ".github/workflows/terraform.yml"
+
+
+def test_terraform_runs_one_at_a_time():
+    """Every run works on the same state, so all wait in one group and none is cancelled midway."""
+    concurrency = load(TERRAFORM_WORKFLOW)["concurrency"]
+
+    assert "github.ref" not in concurrency["group"]
+    assert concurrency["cancel-in-progress"] is False
+
+
+@pytest.mark.parametrize(
+    "path", [p for p in WORKFLOWS if p != TERRAFORM_WORKFLOW], ids=lambda path: path.name
+)
 def test_superseded_runs_are_grouped(path: Path):
     """A newer run on the same ref cancels or queues behind the older one."""
     concurrency = load(path)["concurrency"]

@@ -3,9 +3,10 @@
 components:
   extension: {function: browser-extension}
   server: {function: rest-server}
-  terraform/github: {function: unknown}
+  infra: {function: unknown}
 synced:
   .:
     make/common: {version: 1, path: mk/common.mk}
+    github/settings: {version: 1, path: infra/modules/repository/main.tf}
   server:
     make/python: {version: 1, path: server/mk/python.mk}

@@ -1,9 +1,0 @@
-# Provider downloads and state: the state holds the token's view of the
-# repository and stays on the machine that applies it.
-.terraform/
-*.tfstate
-*.tfstate.*
-crash.log
-crash.*.log
-*.tfvars
-!example.tfvars

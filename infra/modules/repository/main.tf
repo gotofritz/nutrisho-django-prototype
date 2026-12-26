@@ -3,34 +3,56 @@
 # changed only through a pull request whose checks pass, with linear
 # history; and no claude/ branches.
 
+# As it is on GitHub now, for the check on its visibility below.
+data "github_repository" "current" {
+  name = var.name
+}
+
 resource "github_repository" "this" {
   name         = var.name
   description  = var.description
   homepage_url = var.homepage_url
-  visibility   = var.visibility
   topics       = var.topics
+  is_template  = var.is_template
 
   has_issues      = var.has_issues
   has_projects    = var.has_projects
   has_wiki        = var.has_wiki
   has_discussions = var.has_discussions
-  has_downloads   = false
 
   allow_merge_commit          = false
   allow_rebase_merge          = false
   allow_squash_merge          = true
-  squash_merge_commit_title   = "COMMIT_OR_PR_TITLE"
+  squash_merge_commit_title   = "PR_TITLE"
   squash_merge_commit_message = "COMMIT_MESSAGES"
   allow_auto_merge            = true
   allow_update_branch         = true
   delete_branch_on_merge      = true
   web_commit_signoff_required = false
 
+  security_and_analysis {
+    secret_scanning {
+      status = "enabled"
+    }
+    secret_scanning_push_protection {
+      status = "enabled"
+    }
+  }
+
   # Archived rather than deleted, should the block ever go.
   archive_on_destroy = true
 
   lifecycle {
     prevent_destroy = true
+
+    # Never changed from here: a plan must not make a repository public or
+    # private, or take its Pages site down.
+    ignore_changes = [visibility, pages]
+
+    precondition {
+      condition     = data.github_repository.current.visibility == "public"
+      error_message = "${var.name} is not public. These settings need a public repository: on GitHub's free plan a private one has no rulesets. Make it public on GitHub, or leave this configuration out."
+    }
   }
 }
 
@@ -87,8 +109,8 @@ resource "github_repository_ruleset" "default_branch" {
   }
 }
 
-# A cloud session is told to push to claude/<something>; AGENTS.md names
-# branches otherwise. Deleting one stays allowed, so old ones can go.
+# A cloud session is told to push to claude/<something>, which is not how
+# branches are named here. Deleting one stays allowed, so old ones can go.
 resource "github_repository_ruleset" "blocked_branches" {
   count = length(var.blocked_branches) == 0 ? 0 : 1
 

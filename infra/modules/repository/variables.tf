@@ -13,15 +13,15 @@ variable "homepage_url" {
   default = null
 }
 
-variable "visibility" {
-  description = "public or private. Rulesets on a private repository need GitHub Pro or above."
-  type        = string
-  default     = "private"
-}
-
 variable "topics" {
   type    = list(string)
   default = []
+}
+
+variable "is_template" {
+  description = "Whether GitHub offers the repository as a template for new ones."
+  type        = bool
+  default     = false
 }
 
 variable "has_issues" {
