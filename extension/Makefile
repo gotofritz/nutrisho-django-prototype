@@ -12,6 +12,7 @@ BROWSER ?= firefox
 ARGS ?=
 
 include ../mk/common.mk
+include mk/typescript.mk
 
 .PHONY: build dev fmt lint lint-fix preview qa release setup test typecheck zip
 
