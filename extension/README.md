@@ -13,7 +13,7 @@ yet public. Each release on GitHub, tagged `ext-v` and a version, carries a
 copy signed by Mozilla:
 
 1. Open the newest `ext-v` release on the
-   [releases page](https://github.com/gotofritz/nutrisho-django-prototype/releases)
+   [releases page](https://github.com/gotofritz/nutrisho/releases)
    in Firefox, and click its `.xpi` file
 2. Allow the install when Firefox asks, then open the clipper from the
    toolbar button, or the *View* menu under *Sidebar*
