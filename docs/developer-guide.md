@@ -262,6 +262,16 @@ The pre-commit hooks run `make -C extension qa` on a commit that touches
 the `Server audit` workflow on every PR, on pushes to `main`, and every Monday, so a
 new advisory against an unchanged lockfile still shows up.
 
+`make -C extension audit` does the same for `extension/pnpm-lock.yaml`, and fails for a
+high or critical advisory. Two settings under `pnpm` in `extension/package.json` are
+there for it. Both are about `web-ext`, whose linter pins an old `cheerio` and only
+reads our own files. Remove them when a newer `web-ext` passes the audit without them:
+
+- `overrides` gives `cheerio` a newer `parse5` than it asks for.
+- `auditConfig.ignoreGhsas` leaves out two denial-of-service advisories in `domutils` 3,
+  `GHSA-42h4-gpjh-8xhf` and `GHSA-67qx-9g9r-35qr`: the fixed version, 4.1, breaks the
+  linter.
+
 ## CI
 
 Each part has its own workflows, and a change to one part does not run the

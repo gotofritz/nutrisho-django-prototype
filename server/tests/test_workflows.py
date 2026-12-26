@@ -109,12 +109,16 @@ def test_uv_version_is_pinned(path: Path):
 
 
 EXTENSION_WORKFLOW = ROOT / ".github/workflows/extension.yml"
+# frip's: runs `make audit` where there is a pnpm-lock.yaml, so only in the extension.
+AUDIT_WORKFLOW = ROOT / ".github/workflows/audit-javascript.yml"
 
 
 @pytest.mark.parametrize(
-    "path", [p for p in WORKFLOWS if p != EXTENSION_WORKFLOW], ids=lambda path: path.name
+    "path",
+    [p for p in WORKFLOWS if p not in (EXTENSION_WORKFLOW, AUDIT_WORKFLOW)],
+    ids=lambda path: path.name,
 )
-def test_only_the_extension_workflow_sets_up_node(path: Path):
+def test_only_the_extension_workflows_set_up_node(path: Path):
     """The server has no Node toolchain since Tailwind went, so only the extension's jobs use pnpm."""
     assert not steps_using(load(path), "pnpm/action-setup")
     assert not steps_using(load(path), "actions/setup-node")
@@ -446,8 +450,13 @@ def extension_job() -> dict[str, Any]:
 
 
 def test_each_check_has_a_name_of_its_own():
-    """A required check is named by its job, so the extension's is not a second `qa`."""
-    names = [name for path in WORKFLOWS for name in load(path)["jobs"] if name != "changes"]
+    """A required check goes by its job's name, or its key without one, so the extension's is not a second `qa`."""
+    names = [
+        job.get("name", key)
+        for path in WORKFLOWS
+        for key, job in load(path)["jobs"].items()
+        if key != "changes"
+    ]
 
     assert len(names) == len(set(names))
 

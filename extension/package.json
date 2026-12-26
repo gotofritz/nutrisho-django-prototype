@@ -51,5 +51,18 @@
     "vitest": "4.1.11",
     "web-ext": "10.10.0",
     "wxt": "0.21.5"
+  },
+  "pnpm": {
+    "overrides": {
+      "parse5@7": "^8.1.1",
+      "parse5-htmlparser2-tree-adapter@7": "^8.0.0",
+      "parse5-parser-stream@7": "^8.1.1"
+    },
+    "auditConfig": {
+      "ignoreGhsas": [
+        "GHSA-42h4-gpjh-8xhf",
+        "GHSA-67qx-9g9r-35qr"
+      ]
+    }
   }
 }
